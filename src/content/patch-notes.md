@@ -1,3 +1,11 @@
+# 2.6.2
+
+## What's New in NoteX
+
+This was a minor release, focused on fixing a problem when trying to paste an image directly from the clipboard.
+
+---
+
 # 2.6.1
 
 ## What's New in NoteX
