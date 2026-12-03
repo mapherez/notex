@@ -45,7 +45,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { type Editor, type JSONContent } from "@tiptap/core";
+import type { Editor, EditorEvents, JSONContent } from "@tiptap/core";
+import type { Selection } from "@tiptap/pm/state";
 import {
   EditorContent,
   NodeViewContent,
@@ -60,8 +61,10 @@ import type { InlineStyleColor, InlineStyleKind } from "../../core/utils/inlineF
 import type { NoteFile, NoteFileKind, TiptapDocument } from "../../core/models/models";
 import {
   exportNoteAttachment,
+  noteImageMimeType,
   openNoteAttachment,
   resolveNoteFileSrc,
+  type NoteFileSource,
 } from "../../core/services/noteFiles";
 import { openExternalUrl } from "../../core/services/externalLinks";
 import { useClickOutside } from "../../core/utils/useClickOutside";
@@ -82,6 +85,11 @@ import {
   NoteTipNode,
 } from "../../core/editor/noteEditorExtensions";
 
+export type RequestNoteFileUpload = (
+  kind: NoteFileKind,
+  source?: NoteFileSource,
+) => Promise<NoteFile | null>;
+
 type NoteTiptapEditorProps = {
   autoFocus?: boolean;
   blockId: string;
@@ -93,7 +101,7 @@ type NoteTiptapEditorProps = {
   onDeleteFile: (fileId: string) => Promise<void>;
   onFocus?: () => void;
   onPendingFileInsertChange?: (pending: boolean) => void;
-  onRequestFileUpload: (kind: NoteFileKind) => Promise<NoteFile | null>;
+  onRequestFileUpload: RequestNoteFileUpload;
   onTouchEditStart?: () => void;
   onToolbarTargetChange: (target: NoteTiptapToolbarTarget) => void;
   touchEditing?: boolean;
@@ -179,6 +187,7 @@ const toolbarShortcutBindings = new Map<ToolbarActionId, ShortcutBinding>();
 const toolbarShortcutLabels = new Map<ToolbarActionId, string>();
 const configuredShortcutSignatures = new Set<string>();
 const noteImageDragType = "application/x-notex-image";
+const noteFileInsertMeta = "noteFileInsert";
 
 for (const tool of editorSettings.noteTools) {
   const binding = parseShortcut(tool.shortcut);
@@ -260,7 +269,7 @@ export function NoteTiptapEditor({
   const [contentKey, setContentKey] = useState(() => JSON.stringify(value ?? emptyTiptapDocument));
   const [bubbleMenuSuppressed, setBubbleMenuSuppressed] = useState(false);
   const lastInsertTextNonceRef = useRef<number | null>(null);
-  const editor = useEditor(
+  const editor: Editor | null = useEditor(
     {
       editable: !disabled && (!touchMode || touchEditing),
       extensions: editorExtensions,
@@ -275,6 +284,30 @@ export function NoteTiptapEditor({
       onFocus,
       editorProps: {
         handleClick: (_view, _pos, event) => handleEditorLinkClick(event),
+        handlePaste: (view, event, slice) => {
+          const data = event.clipboardData;
+          if (!view.editable || !data) return false;
+          // A rich-text or table selection can also supply a bitmap preview.
+          if (data.getData("text/html") && slice.content.textBetween(0, slice.content.size).trim())
+            return false;
+          const files = data.files.length
+            ? Array.from(data.files)
+            : Array.from(data.items, (item) => item.getAsFile()).filter((file) => file !== null);
+          if (files.length === 1 && noteImageMimeType(files[0])) {
+            void insertUploadedFile("image", files[0]);
+            return true;
+          }
+          const node = slice.content.childCount === 1 ? slice.content.firstChild : null;
+          if (
+            node?.type.name === "noteFile" &&
+            node.attrs.kind === "image" &&
+            typeof node.attrs.id === "string"
+          ) {
+            void insertUploadedFile("image", { fileId: node.attrs.id });
+            return true;
+          }
+          return false;
+        },
         attributes: {
           class: "note-tiptap-prosemirror",
         },
@@ -318,37 +351,58 @@ export function NoteTiptapEditor({
   );
 
   const insertUploadedFile = useCallback(
-    async (kind: NoteFileKind) => {
+    async (kind: NoteFileKind, source?: NoteFileSource) => {
+      if (!editor || editor.isDestroyed) return;
+      let from = imageInsertionStart(editor.state.selection);
+      let to = editor.state.selection.to;
+      const mapTarget = ({ transaction, appendedTransactions }: EditorEvents["transaction"]) => {
+        for (const change of [transaction, ...appendedTransactions]) {
+          if (!change.docChanged) continue;
+          // Keep the image before later typing and after earlier image uploads.
+          const side = change.getMeta(noteFileInsertMeta) ? 1 : -1;
+          const start = change.mapping.mapResult(from, from === to ? side : 1);
+          const end = change.mapping.mapResult(to, -1);
+          to = from === to || start.deleted || end.deleted ? start.pos : end.pos;
+          from = start.pos;
+        }
+      };
+      editor.on("transaction", mapTarget);
       onPendingFileInsertChange?.(true);
       try {
-        const file = await onRequestFileUpload(kind);
-        if (!file || !editor) {
-          return;
+        const file = await onRequestFileUpload(kind, source);
+        if (file?.kind !== "image") return;
+        if (!editor.isDestroyed && editor.view.dom.isConnected) {
+          const selection = editor.state.selection;
+          const activate =
+            !source ||
+            (editor.view.hasFocus() &&
+              from === imageInsertionStart(selection) &&
+              to === selection.to);
+          editor
+            .chain()
+            .setMeta(noteFileInsertMeta, true)
+            .insertContentAt(
+              { from, to },
+              { type: "noteFile", attrs: file },
+              { updateSelection: false },
+            )
+            .run();
+          const image = findImageNode(editor, file.id);
+          if (image) {
+            if (activate) {
+              editor.view.focus();
+              editor.commands.setNodeSelection(image.position);
+            }
+            return;
+          }
         }
-        if (file.kind !== "image") {
-          return;
-        }
-        editor
-          .chain()
-          .focus()
-          .insertContent({
-            type: "noteFile",
-            attrs: {
-              ...file,
-              align: "center",
-              width: file.kind === "image" ? editorSettings.imageSizing.defaultWidth : 0,
-              wrap: "none",
-            },
-          })
-          .run();
-        const json = editor.getJSON() as TiptapDocument;
-        setContentKey(JSON.stringify(json));
-        onChange(json, editor.getText({ blockSeparator: "\n" }));
+        await onDeleteFile(file.id);
       } finally {
+        editor.off("transaction", mapTarget);
         requestAnimationFrame(() => onPendingFileInsertChange?.(false));
       }
     },
-    [editor, onChange, onPendingFileInsertChange, onRequestFileUpload],
+    [editor, onDeleteFile, onPendingFileInsertChange, onRequestFileUpload],
   );
 
   useEffect(() => {
@@ -1553,10 +1607,9 @@ function FileNodeView({ node, selected, updateAttributes, editor, getPos }: Reac
   }, [attrs.relativePath, isImage]);
 
   useEffect(() => {
-    if (!selected) {
-      setControlsOpen(false);
-    }
-  }, [selected]);
+    if (!selected) setControlsOpen(false);
+    else if (editor.isFocused) setControlsOpen(true);
+  }, [editor, selected]);
 
   useEffect(() => {
     setPreviewOpen(false);
@@ -2056,6 +2109,11 @@ function normalizeShortcutKey(key: string) {
 function isNoteFileSelection(selection: unknown) {
   const selectedNode = (selection as { node?: { type?: { name?: string } } }).node;
   return selectedNode?.type?.name === "noteFile";
+}
+
+function imageInsertionStart(selection: Selection) {
+  // Replacing an active image would permanently delete its stored file.
+  return isNoteFileSelection(selection) ? selection.to : selection.from;
 }
 
 function handleEditorLinkClick(event: globalThis.MouseEvent) {

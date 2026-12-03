@@ -38,6 +38,7 @@ import {
   NoteTiptapToolbar,
   type NoteTiptapInsertTextRequest,
   type NoteTiptapToolbarTarget,
+  type RequestNoteFileUpload,
 } from "../components/notes/NoteTiptapEditor";
 import { ColorPicker } from "../components/ui/ColorPicker";
 import { CustomSelect } from "../components/ui/CustomSelect";
@@ -60,8 +61,6 @@ import type {
   Collection,
   Note,
   NoteBlock,
-  NoteFile,
-  NoteFileKind,
   NoteThumbnail as NoteThumbnailModel,
   Tag,
   TagColor,
@@ -1644,13 +1643,13 @@ export function NoteDetailPage() {
                   onDeleteFile={handleDeleteFile}
                   onDragStart={(event) => startBlockDrag(event, block.id)}
                   onKeyboardReorder={(direction) => void moveBlockWithKeyboard(block.id, direction)}
-                  onRequestFileUpload={async (kind) => {
+                  onRequestFileUpload={async (kind, source) => {
                     try {
-                      const sourcePath = await chooseNoteAttachment(kind);
-                      if (!sourcePath) {
+                      const input = source ?? (await chooseNoteAttachment(kind));
+                      if (!input) {
                         return null;
                       }
-                      const file = await importFileForBlock(sourcePath, note.id, block.id);
+                      const file = await importFileForBlock(input, note.id, block.id);
                       if (file) {
                         pushToast(t("notes.fileAdded"), "success");
                       }
@@ -2383,7 +2382,7 @@ function BlockEditor({
   onDeleteFile: (fileId: string) => Promise<void>;
   onDragStart: (event: PointerEvent<HTMLButtonElement>) => void;
   onKeyboardReorder: (direction: -1 | 1) => void;
-  onRequestFileUpload: (kind: NoteFileKind) => Promise<NoteFile | null>;
+  onRequestFileUpload: RequestNoteFileUpload;
   onTouchHoldEnd: () => void;
   onTouchHoldStart: (x: number, y: number) => void;
   onTouchMenuOpen: (x: number, y: number) => void;
@@ -2411,7 +2410,7 @@ function BlockEditor({
   const lastTypingNonceRef = useRef<number | null>(null);
   const contentJsonRef = useRef<TiptapDocument | null>(contentJson);
   const contentTextRef = useRef(contentText);
-  const fileInsertPendingRef = useRef(false);
+  const pendingFileInsertsRef = useRef(0);
   const touchHoldTimerRef = useRef<number | null>(null);
   const touchMenuTimerRef = useRef<number | null>(null);
   const touchHoldPointerRef = useRef<{
@@ -2636,7 +2635,7 @@ function BlockEditor({
   ]);
 
   function setFileInsertPending(pending: boolean) {
-    fileInsertPendingRef.current = pending;
+    pendingFileInsertsRef.current += pending ? 1 : -1;
     if (pending) {
       setContentJson((current) => current ?? emptyTiptapDocument);
       setContentActive(true);
@@ -2644,7 +2643,10 @@ function BlockEditor({
     }
 
     requestAnimationFrame(() => {
-      if (!hasTiptapContent(contentJsonRef.current, contentTextRef.current)) {
+      if (
+        !pendingFileInsertsRef.current &&
+        !hasTiptapContent(contentJsonRef.current, contentTextRef.current)
+      ) {
         setContentActive(false);
       }
     });
@@ -2747,7 +2749,7 @@ function BlockEditor({
             bubbleMenuEnabled={bubbleMenuEnabled}
             insertTextRequest={contentTypingRequest}
             onBlur={() => {
-              if (fileInsertPendingRef.current) {
+              if (pendingFileInsertsRef.current) {
                 return;
               }
               if (!hasTiptapContent(contentJson, contentText)) {

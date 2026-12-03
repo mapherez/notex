@@ -760,6 +760,41 @@ pub fn notex_note_file_import(
 }
 
 #[tauri::command]
+pub fn notex_note_file_write(
+    app: AppHandle,
+    library_id: Option<String>,
+    relative_path: String,
+    base64: String,
+) -> Result<(), String> {
+    use base64::Engine;
+    let _guard = crate::library_context::guard(&app, library_id.as_deref())?;
+    let path = files_directory(&app)?.join(safe_relative_files_path(&relative_path)?);
+    let parent = path.parent().ok_or("Invalid attachment path")?;
+    fs::create_dir_all(parent).map_err(to_string)?;
+    let root = crate::library_context::root(&app)?
+        .canonicalize()
+        .map_err(to_string)?
+        .join("files");
+    if !parent.canonicalize().map_err(to_string)?.starts_with(&root) {
+        return Err("Invalid attachment path".into());
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(base64)
+        .map_err(to_string)?;
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(to_string)?;
+    if let Err(error) = file.write_all(&bytes).and_then(|_| file.sync_all()) {
+        drop(file);
+        let _ = fs::remove_file(path);
+        return Err(to_string(error));
+    }
+    Ok(())
+}
+
+#[tauri::command]
 pub fn notex_note_file_absolute_path(
     app: AppHandle,
     relative_path: String,
@@ -1180,30 +1215,6 @@ pub fn notex_cloud_storage(
                 base64::engine::general_purpose::STANDARD
                     .encode(fs::read(path).map_err(to_string)?),
             ))
-        }
-        "writeBlob" => {
-            let path = files_directory(&app)?.join(safe_relative_files_path(id)?);
-            let parent = path.parent().ok_or("Invalid attachment path")?;
-            fs::create_dir_all(parent).map_err(to_string)?;
-            let root = crate::library_context::root(&app)?
-                .canonicalize()
-                .map_err(to_string)?
-                .join("files");
-            if !parent.canonicalize().map_err(to_string)?.starts_with(&root) {
-                return Err("Invalid attachment path".into());
-            }
-            let bytes = base64::engine::general_purpose::STANDARD
-                .decode(input["base64"].as_str().ok_or("Invalid attachment data")?)
-                .map_err(to_string)?;
-            // Downloads use fresh paths; never truncate an attachment in use.
-            let mut file = fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(path)
-                .map_err(to_string)?;
-            file.write_all(&bytes).map_err(to_string)?;
-            file.sync_all().map_err(to_string)?;
-            Ok(JsonValue::Null)
         }
         "apply" => {
             let tx = conn

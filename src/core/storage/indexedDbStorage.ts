@@ -16,6 +16,7 @@ const tables = [
 ] as const;
 type TableName = (typeof tables)[number];
 type StoredRecord = { id: string; [key: string]: unknown };
+type StoredBlob = Blob | { buffer: ArrayBuffer; type: string };
 const stores = [...tables, "cloudState", "cloudOutbox", "blobs"];
 const indexes: Partial<Record<TableName, string[]>> = {
   notes: ["collectionId", "updatedAt"],
@@ -321,16 +322,23 @@ export class IndexedDbStorage {
     });
   }
 
-  readBlob(path: string) {
-    return this.run("readonly", (tx) =>
-      request<Blob | undefined>(tx.objectStore("blobs").get(path)),
+  async readBlob(path: string) {
+    const stored = await this.run("readonly", (tx) =>
+      request<StoredBlob | undefined>(tx.objectStore("blobs").get(path)),
     );
+    return stored && "buffer" in stored ? new Blob([stored.buffer], { type: stored.type }) : stored;
   }
 
-  writeBlob(path: string, blob: Blob) {
-    return this.run("readwrite", async (tx) => {
-      await request(tx.objectStore("blobs").put(blob, path));
-    });
+  async writeBlob(path: string, blob: Blob) {
+    const put = (value: StoredBlob) =>
+      this.run("readwrite", (tx) => request(tx.objectStore("blobs").put(value, path)));
+    try {
+      await put(blob);
+    } catch (error) {
+      // Private WebKit libraries can store bytes but reject Blob and File values.
+      if (!(error instanceof DOMException) || error.name !== "UnknownError") throw error;
+      await put({ buffer: await blob.arrayBuffer(), type: blob.type });
+    }
   }
 
   deleteBlob(path: string) {

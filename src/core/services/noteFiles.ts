@@ -1,10 +1,15 @@
 import { convertFileSrc, isTauri } from "@tauri-apps/api/core";
+import { db } from "../db/notexDb";
 import {
   browserFileUrl,
   currentBrowserStorage,
   releaseBrowserFileUrl,
 } from "../storage/storageRuntime";
-import { desktopInvoke as invoke } from "../storage/desktopInvoke";
+import {
+  currentDesktopLibrary,
+  desktopInvoke as invoke,
+  writeDesktopBlob,
+} from "../storage/desktopInvoke";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type { NoteFile, NoteFileKind } from "../models/models";
 import { createUuid } from "../utils/createUuid";
@@ -14,8 +19,19 @@ type FileImportInfo = NoteFile & {
   kind: NoteFileKind;
 };
 
+export type NoteFileSource = string | File | { fileId: string };
+
 const imageExtensions = ["apng", "avif", "bmp", "gif", "jpeg", "jpg", "png", "svg", "webp"];
 const fileExtensions = ["csv", "doc", "docx", "md", "pdf", "txt", "xls", "xlsx"];
+
+export function noteImageMimeType(file: File) {
+  if (file.type.startsWith("image/")) return file.type;
+  if (file.type && file.type !== "application/octet-stream") return undefined;
+  const extension = file.name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase();
+  if (!extension || !imageExtensions.includes(extension)) return undefined;
+  if (extension === "svg") return "image/svg+xml";
+  return `image/${extension === "jpg" ? "jpeg" : extension}`;
+}
 
 function attachmentFilter(kind: NoteFileKind | "any") {
   return {
@@ -52,39 +68,64 @@ export async function chooseNoteAttachment(
 }
 
 export async function importNoteAttachment(
-  sourcePath: string | File,
+  source: NoteFileSource,
   noteId: string,
   blockId?: string | null,
 ): Promise<FileImportInfo> {
-  if (!isTauri()) {
-    if (!(sourcePath instanceof File)) throw new Error("Select a file from this device");
-    const storage = currentBrowserStorage();
-    const bytes = new Uint8Array(await sourcePath.arrayBuffer());
-    let checksum = 0xcbf29ce484222325n;
-    for (const byte of bytes)
-      checksum = BigInt.asUintN(64, (checksum ^ BigInt(byte)) * 0x100000001b3n);
-    const id = createUuid();
-    const relativePath = `${noteId}/${id}/${encodeURIComponent(sourcePath.name).replace(/%/g, "_")}`;
-    await storage.writeBlob(relativePath, sourcePath);
-    return {
-      id,
+  if (typeof source === "string") {
+    if (!isTauri()) throw new Error("Select a file from this device");
+    return invoke<FileImportInfo>("notex_note_file_import", {
+      sourcePath: source,
       noteId,
       blockId: blockId ?? null,
-      kind: sourcePath.type.startsWith("image/") ? "image" : "attachment",
-      originalName: sourcePath.name,
-      mimeType: sourcePath.type || "application/octet-stream",
-      sizeBytes: sourcePath.size,
-      checksum: checksum.toString(16).padStart(16, "0"),
-      relativePath,
-      absolutePath: "",
-      createdAt: new Date().toISOString(),
-    };
+    });
   }
-  return invoke<FileImportInfo>("notex_note_file_import", {
-    sourcePath,
+
+  const storage = isTauri() ? null : currentBrowserStorage();
+  const libraryId = currentDesktopLibrary();
+  const file = "fileId" in source ? await readNoteImageFile(source.fileId) : source;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let checksum = 0xcbf29ce484222325n;
+  for (const byte of bytes)
+    checksum = BigInt.asUintN(64, (checksum ^ BigInt(byte)) * 0x100000001b3n);
+  const id = createUuid();
+  const imageType = noteImageMimeType(file);
+  const imageFormat = imageType?.match(/^image\/([a-z0-9-]+)/i)?.[1];
+  const originalName = file.name || (imageFormat ? `image.${imageFormat}` : "attachment");
+  const extension =
+    originalName.match(/\.[a-z0-9]+$/i)?.[0] ?? (imageFormat ? `.${imageFormat}` : "");
+  const relativePath = storage
+    ? `${noteId}/${id}/${encodeURIComponent(originalName).replace(/%/g, "_")}`
+    : `${noteId}/${id}${extension}`;
+  if (storage)
+    await storage.writeBlob(
+      relativePath,
+      imageType && imageType !== file.type ? file.slice(0, file.size, imageType) : file,
+    );
+  else await writeDesktopBlob(libraryId, relativePath, file);
+  return {
+    id,
     noteId,
     blockId: blockId ?? null,
-  });
+    kind: imageType ? "image" : "attachment",
+    originalName,
+    mimeType: imageType || file.type || "application/octet-stream",
+    sizeBytes: file.size,
+    checksum: checksum.toString(16).padStart(16, "0"),
+    relativePath,
+    absolutePath: "",
+    createdAt: new Date().toISOString(),
+  };
+}
+
+// The editor's own clipboard contains a noteFile ID. Copy its stored image so
+// deleting either occurrence can never remove the other one's file.
+async function readNoteImageFile(id: string): Promise<File> {
+  const file = await db.noteFiles.get(id);
+  if (file?.kind !== "image") throw new Error("Image is no longer available");
+  const response = await fetch(await resolveNoteFileSrc(file.relativePath));
+  if (!response.ok) throw new Error("Image is no longer available");
+  return new File([await response.blob()], file.originalName, { type: file.mimeType });
 }
 
 export async function resolveNoteFileSrc(relativePath: string) {

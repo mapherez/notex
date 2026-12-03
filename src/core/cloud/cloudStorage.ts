@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { desktopInvokeForLibrary } from "../storage/desktopInvoke";
+import { desktopInvokeForLibrary, writeDesktopBlob } from "../storage/desktopInvoke";
 import { currentBrowserStorage } from "../storage/storageRuntime";
 import type { PendingBackup } from "../storage/backupState";
 import type { CatalogEntry, DriveCatalog, NoteBackup } from "./backupFormat";
@@ -49,14 +49,6 @@ export function cloudStorage(accountId: string): CloudStorage {
       const encoded = await call<string>("readBlob", { id });
       return new Blob([Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0))]);
     },
-    writeBlob: async (id, blob) => {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(",")[1]);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(blob);
-      });
-      await call("writeBlob", { id, base64 });
-    },
+    writeBlob: (path, blob) => writeDesktopBlob(accountId, path, blob),
   };
 }

@@ -23,6 +23,16 @@ export function desktopInvokeForLibrary<T>(
   return operation;
 }
 
+export async function writeDesktopBlob(libraryId: string | null, relativePath: string, blob: Blob) {
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve((reader.result as string).split(",")[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+  await desktopInvokeForLibrary<void>(libraryId, "notex_note_file_write", { relativePath, base64 });
+}
+
 export async function pauseDesktopStorage() {
   accepting = false;
   await Promise.allSettled(pending);

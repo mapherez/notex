@@ -133,6 +133,33 @@ describe("note revision semantics", () => {
     );
   });
 
+  it.each([
+    ["", "image/png", "image.png"],
+    ["capture.PNG", "", "capture.PNG"],
+  ])(
+    "saves clipboard image %j with type %j in the desktop block",
+    async (name, type, originalName) => {
+      const bytes = Uint8Array.of(1, 2, 3);
+      const image = new File([bytes], name, { type });
+      // jsdom's File implements FileReader, but lacks Blob.arrayBuffer().
+      Object.defineProperty(image, "arrayBuffer", { value: async () => bytes.buffer });
+      const file = await useNotesStore.getState().importFileForBlock(image, "note", "block");
+      expect(file).toMatchObject({
+        blockId: "block",
+        kind: "image",
+        originalName,
+        mimeType: "image/png",
+        sizeBytes: bytes.length,
+      });
+      expect(invoke).toHaveBeenCalledWith("notex_note_file_write", {
+        base64: "AQID",
+        libraryId: null,
+        relativePath: file?.relativePath,
+      });
+      expect(useNotesStore.getState().notes[0].files).toEqual([file]);
+    },
+  );
+
   it("keeps an attachment visible when an automatic block save starts during its upload", async () => {
     let releaseUploadTransaction!: () => void;
     let reportUploadTransactionStarted!: () => void;

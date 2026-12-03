@@ -18,7 +18,11 @@ import { richTextToPlainText } from "../core/utils/richText";
 import { stableStringify } from "../core/utils/stableJson";
 import { downloadCloudNote, withCloudMetadata, markCloudDeleted } from "../core/cloud/cloudView";
 import { beginLocalSave } from "../core/mcp/noteMutationCoordinator";
-import { deleteNoteAttachment, importNoteAttachment } from "../core/services/noteFiles";
+import {
+  deleteNoteAttachment,
+  importNoteAttachment,
+  type NoteFileSource,
+} from "../core/services/noteFiles";
 import { createUuid } from "../core/utils/createUuid";
 
 type NoteInput = {
@@ -80,7 +84,7 @@ type NotesStore = {
   reorderBlocks: (noteId: string, blockIds: string[]) => Promise<void>;
   deleteBlock: (noteId: string, blockId: string) => Promise<void>;
   importFileForBlock: (
-    sourcePath: string | File,
+    source: NoteFileSource,
     noteId: string,
     blockId: string | null,
   ) => Promise<NoteFile | null>;
@@ -513,7 +517,7 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
       notes: sortNotes(state.notes.map((item) => (item.id === noteId ? updated : item))),
     }));
   },
-  importFileForBlock: (sourcePath, noteId, blockId) =>
+  importFileForBlock: (source, noteId, blockId) =>
     runNoteContentMutation(noteId, async () => {
       const note = await findAvailableNote(get().notes, noteId);
       if (!note) {
@@ -523,7 +527,7 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
       try {
         // Placement belongs to the note model, not to the physical import. Images
         // follow their editor block; ordinary attachments live only in the panel.
-        const imported = await importNoteAttachment(sourcePath, noteId, null);
+        const imported = await importNoteAttachment(source, noteId, null);
         const fileBlockId = imported.kind === "image" ? blockId : null;
         const file: NoteFile = {
           id: imported.id,
