@@ -369,6 +369,14 @@
     "quote": "Citação",
     "strikethrough": "Rasurado",
     "strikethroughText": "texto rasurado",
+    "summary": {
+      "menu": "Extrair e resumir",
+      "extract": "Extrair",
+      "quickSummarize": "Resumo rápido",
+      "summarize": "Resumir",
+      "inDevelopment": "«{{action}}» está em desenvolvimento.",
+      "requiresLlm": "Requer um modelo de linguagem configurado nas definições."
+    },
     "tableMenu": "Ações de tabela",
     "text": "Texto",
     "textColor": "Cor do texto",

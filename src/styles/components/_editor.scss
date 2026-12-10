@@ -227,8 +227,16 @@ div.usage-styled-field__control {
   background: var(--nx-color-border);
 }
 
-.table-tool {
+.table-tool,
+.note-summary-tool {
   position: relative;
+}
+
+.note-summary-menu button:disabled {
+  cursor: not-allowed;
+  background: transparent;
+  color: var(--nx-color-text-muted);
+  opacity: 0.42;
 }
 
 .markdown-table-menu {

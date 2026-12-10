@@ -25,6 +25,7 @@ import {
   ListChecks,
   ListOrdered,
   Quote,
+  ScanText,
   SquareCode,
   Strikethrough,
   Table2,
@@ -36,6 +37,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -74,6 +76,7 @@ import { richTextToTiptapContent } from "../../core/utils/richText";
 import { formatShortcutForDisplay } from "../../core/utils/shortcutFormatting";
 import { useI18n } from "../../i18n/I18nProvider";
 import { emptyTiptapDocument } from "../../store/useNotesStore";
+import { useToastStore } from "../../store/useToastStore";
 import { editorSettings } from "../../config/appSettings";
 import { useNoteImageResize } from "./useNoteImageResize";
 import { NoteImagePreview } from "./NoteImagePreview";
@@ -1482,6 +1485,10 @@ export function NoteTiptapToolbar({
         >
           <FileUp />
         </ToolbarButton>
+        <SummaryToolbarMenu
+          disabled={contentUnavailable || !menusEnabled}
+          floating={floatingMenus}
+        />
       </div>
       {scrollAffordances && canScrollLeft ? (
         <span
@@ -1499,6 +1506,121 @@ export function NoteTiptapToolbar({
           <ChevronRight />
         </span>
       ) : null}
+    </div>
+  );
+}
+
+function SummaryToolbarMenu({ disabled, floating }: { disabled: boolean; floating: boolean }) {
+  const { t } = useI18n();
+  const [openedBy, setOpenedBy] = useState<"keyboard" | "pointer" | null>(null);
+  const open = openedBy !== null;
+  const id = useId();
+  const label = t("editor.summary.menu");
+  const close = () => setOpenedBy(null);
+  const focusOptions = openedBy === "keyboard";
+  const menu = useMenuOptionFocus(open, close, 1, 0, focusOptions);
+  useClickOutside(menu.triggerRef, open, close, menu.menuRef);
+  useFloatingPopover(
+    open,
+    menu.triggerRef,
+    menu.menuRef,
+    floating ? "top-end" : "bottom-end",
+    null,
+    floating ? "fixed" : "absolute",
+  );
+
+  useEffect(() => {
+    if (disabled) setOpenedBy(null);
+  }, [disabled]);
+
+  useEffect(() => {
+    if (openedBy !== "pointer") return;
+    // Keep the caret in the block on pointer input, including in an empty editor.
+    function handleEditorKey(event: KeyboardEvent) {
+      if (event.key === "ArrowDown" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        setOpenedBy("keyboard");
+      } else {
+        setOpenedBy(null);
+      }
+    }
+    document.addEventListener("keydown", handleEditorKey);
+    return () => document.removeEventListener("keydown", handleEditorKey);
+  }, [openedBy]);
+
+  const options = open && (
+    <div
+      className="floating-menu responsive-popover note-toolbar-popover note-summary-menu"
+      id={id}
+      ref={menu.menuRef}
+      role="menu"
+      aria-label={label}
+      onMouseDown={preserveToolbarSelection}
+    >
+      {["editor.summary.extract", "editor.summary.quickSummarize"].map((key) => {
+        const action = t(key);
+        return (
+          <button
+            key={key}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => {
+              if (focusOptions) menu.closeAndFocus();
+              else close();
+              useToastStore.getState().pushToast(t("editor.summary.inDevelopment", { action }));
+            }}
+          >
+            {action}
+          </button>
+        );
+      })}
+      <button type="button" role="menuitem" disabled title={t("editor.summary.requiresLlm")}>
+        {t("editor.summary.summarize")}
+      </button>
+    </div>
+  );
+
+  return (
+    <div
+      className="note-summary-tool"
+      onKeyDown={(event) => {
+        if (!focusOptions && !disabled && event.key === "ArrowDown") {
+          event.preventDefault();
+          setOpenedBy("keyboard");
+        } else {
+          menu.onKeyDown(event);
+        }
+        // The note also handles printable keys as a shortcut to start editing.
+        if (!event.metaKey && !event.ctrlKey && !event.altKey && (open || event.key === " ")) {
+          event.stopPropagation();
+        }
+      }}
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (!event.currentTarget.contains(next) && !menu.menuRef.current?.contains(next)) close();
+      }}
+    >
+      <button
+        className="markdown-tool-button"
+        ref={menu.triggerRef}
+        type="button"
+        disabled={disabled}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onMouseDown={preserveToolbarSelection}
+        onClick={(event) => {
+          if (open) close();
+          else setOpenedBy(event.detail === 0 ? "keyboard" : "pointer");
+        }}
+      >
+        <ScanText />
+        <ChevronDown />
+        {!open && <ToolbarTooltip label={label} />}
+      </button>
+      {options && floating ? createPortal(options, document.body) : options}
     </div>
   );
 }

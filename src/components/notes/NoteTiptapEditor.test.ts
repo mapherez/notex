@@ -1,10 +1,15 @@
 import type { Editor } from "@tiptap/core";
-import { act, createElement, useState } from "react";
+import { act, createElement, Fragment, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import type { NoteFile, TiptapDocument } from "../../core/models/models";
-import { I18nProvider } from "../../i18n/I18nProvider";
-import { NoteTiptapEditor, type RequestNoteFileUpload } from "./NoteTiptapEditor";
+import { I18nProvider, useI18n } from "../../i18n/I18nProvider";
+import {
+  NoteTiptapEditor,
+  NoteTiptapToolbar,
+  type NoteTiptapToolbarTarget,
+  type RequestNoteFileUpload,
+} from "./NoteTiptapEditor";
 
 vi.mock("../../core/services/noteFiles", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../core/services/noteFiles")>()),
@@ -30,7 +35,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openEditor(onRequestFileUpload: RequestNoteFileUpload) {
+async function openEditor(onRequestFileUpload: RequestNoteFileUpload, withToolbar = false) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
     "ResizeObserver",
@@ -46,19 +51,23 @@ async function openEditor(onRequestFileUpload: RequestNoteFileUpload) {
     host.remove();
   };
   function Block() {
+    const { t } = useI18n();
+    const [target, setTarget] = useState<NoteTiptapToolbarTarget | null>(null);
     const [value, onChange] = useState<TiptapDocument>({
       type: "doc",
       content: [{ type: "paragraph", content: [{ type: "text", text: "AB" }] }],
     });
-    return createElement(NoteTiptapEditor, {
+    const content = createElement(NoteTiptapEditor, {
       blockId: "block",
       bubbleMenuEnabled: false,
       value,
       onChange,
       onRequestFileUpload,
       onDeleteFile: vi.fn(),
-      onToolbarTargetChange: vi.fn(),
+      onToolbarTargetChange: setTarget,
     });
+    if (!withToolbar) return content;
+    return createElement(Fragment, null, content, createElement(NoteTiptapToolbar, { t, target }));
   }
   await act(async () =>
     root.render(createElement(I18nProvider, { locale: "en" }, createElement(Block))),
@@ -82,6 +91,43 @@ function paste(dom: HTMLElement, html = "") {
   });
   dom.dispatchEvent(event);
 }
+
+it("keeps the caret in an empty block when using the summary menu and keeps Space out of the note", async () => {
+  const dom = await openEditor(vi.fn(), true);
+  act(() => {
+    dom.editor.commands.clearContent();
+  });
+  const trigger = document.querySelector<HTMLButtonElement>(
+    '[aria-label="Extract and summarize"]',
+  )!;
+  await act(async () => {
+    trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  });
+  const menu = document.getElementById(trigger.getAttribute("aria-controls")!)!;
+  const options = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+  expect(options.map((option) => [option.textContent, option.disabled])).toEqual([
+    ["Extract", false],
+    ["Quick Summarize", false],
+    ["Summarize", true],
+  ]);
+  expect(document.activeElement).toBe(dom);
+  act(() => options[0].click());
+  expect(document.activeElement).toBe(dom);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+  const noteKeydown = vi.fn();
+  window.addEventListener("keydown", noteKeydown);
+  try {
+    act(() => {
+      trigger.focus();
+      trigger.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    });
+    expect(noteKeydown).not.toHaveBeenCalled();
+    expect(dom.editor.isEmpty).toBe(true);
+  } finally {
+    window.removeEventListener("keydown", noteKeydown);
+  }
+});
 
 it("pastes an active, resizable note image and keeps rich text with an image preview formatted", async () => {
   const upload = vi.fn().mockResolvedValue(image);

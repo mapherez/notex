@@ -369,6 +369,14 @@
     "quote": "Quote",
     "strikethrough": "Strikethrough",
     "strikethroughText": "struck text",
+    "summary": {
+      "menu": "Extract and summarize",
+      "extract": "Extract",
+      "quickSummarize": "Quick Summarize",
+      "summarize": "Summarize",
+      "inDevelopment": "“{{action}}” is in development.",
+      "requiresLlm": "Requires a language model configured in Settings."
+    },
     "tableMenu": "Table actions",
     "text": "Text",
     "textColor": "Text color",
