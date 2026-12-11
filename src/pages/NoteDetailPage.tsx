@@ -106,6 +106,7 @@ type HeaderTypingRequest = {
 };
 
 type TocEntry = {
+  element: HTMLElement;
   id: string;
   label: string;
   level: 1 | 2 | 3;
@@ -1592,7 +1593,7 @@ export function NoteDetailPage() {
                       type="button"
                       onClick={(event) => {
                         event.currentTarget.blur();
-                        scrollToTocEntry(entry.id);
+                        scrollToTocEntry(entry.element);
                       }}
                     >
                       {entry.label}
@@ -3026,8 +3027,7 @@ function collectNoteTocEntries() {
     const title = titleElement?.textContent?.trim();
     if (title && titleElement) {
       const id = `block-title-${blockId}`;
-      titleElement.dataset.noteTocId = id;
-      entries.push({ id, label: title, level: 1 });
+      entries.push({ element: titleElement, id, label: title, level: 1 });
     }
 
     const headings = Array.from(
@@ -3043,8 +3043,7 @@ function collectNoteTocEntries() {
 
       const level = Number(heading.tagName.slice(1)) as 1 | 2 | 3;
       const id = `heading-${blockId}-${index}`;
-      heading.dataset.noteTocId = id;
-      entries.push({ id, label, level });
+      entries.push({ element: heading, id, label, level });
     });
   });
 
@@ -3056,7 +3055,12 @@ function sameTocEntries(left: TocEntry[], right: TocEntry[]) {
     left.length === right.length &&
     left.every((entry, index) => {
       const other = right[index];
-      return entry.id === other.id && entry.label === other.label && entry.level === other.level;
+      return (
+        entry.element === other.element &&
+        entry.id === other.id &&
+        entry.label === other.label &&
+        entry.level === other.level
+      );
     })
   );
 }
@@ -3069,23 +3073,17 @@ function findActiveTocEntryId(entries: TocEntry[]) {
   const triggerY = window.innerHeight / 2;
   let activeId = entries[0].id;
 
-  entries.forEach((entry) => {
-    const element = findTocTarget(entry.id);
-    if (!element) {
-      return;
-    }
-
-    if (element.getBoundingClientRect().top <= triggerY) {
-      activeId = entry.id;
+  entries.forEach(({ element, id }) => {
+    if (element.isConnected && element.getBoundingClientRect().top <= triggerY) {
+      activeId = id;
     }
   });
 
   return activeId;
 }
 
-function scrollToTocEntry(entryId: string) {
-  const element = findTocTarget(entryId);
-  if (!element) {
+function scrollToTocEntry(element: HTMLElement) {
+  if (!element.isConnected) {
     return;
   }
 
@@ -3093,10 +3091,6 @@ function scrollToTocEntry(entryId: string) {
   const stickyBottom = documentTop?.getBoundingClientRect().bottom ?? 0;
   const targetTop = window.scrollY + element.getBoundingClientRect().top - stickyBottom - 16;
   window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-}
-
-function findTocTarget(entryId: string) {
-  return document.querySelector<HTMLElement>(`[data-note-toc-id="${entryId}"]`);
 }
 
 function isPlainTypingShortcut(event: globalThis.KeyboardEvent) {
