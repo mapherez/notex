@@ -19,6 +19,7 @@ export function CustomSelect({
   className,
   disabled = false,
   emptyText,
+  floating = false,
   onChange,
   options,
   placeholder,
@@ -28,6 +29,7 @@ export function CustomSelect({
   className?: string;
   disabled?: boolean;
   emptyText?: string;
+  floating?: boolean;
   onChange: (value: string) => void;
   options: CustomSelectOption[];
   placeholder?: string;
@@ -49,7 +51,14 @@ export function CustomSelect({
   const placeholderLabel = placeholder ?? "";
 
   useClickOutside(rootRef, open, () => setOpen(false));
-  useFloatingPopover(open, menu.triggerRef, menu.menuRef, "bottom-start");
+  useFloatingPopover(
+    open,
+    menu.triggerRef,
+    menu.menuRef,
+    "bottom-start",
+    null,
+    floating ? "fixed" : "absolute",
+  );
 
   useEffect(() => {
     if (disabled && open) {

@@ -111,7 +111,7 @@ it("keeps the caret in an empty block when using the summary menu and keeps Spac
     ["Summarize", true],
   ]);
   expect(document.activeElement).toBe(dom);
-  act(() => options[0].click());
+  act(() => options[1].click());
   expect(document.activeElement).toBe(dom);
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
 
@@ -127,6 +127,43 @@ it("keeps the caret in an empty block when using the summary menu and keeps Spac
   } finally {
     window.removeEventListener("keydown", noteKeydown);
   }
+});
+
+it("returns focus to the block after Extract opens from the keyboard", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response("Extracted text.", { headers: { "content-type": "text/plain" } }),
+      ),
+  );
+  const dom = await openEditor(vi.fn(), true);
+  const trigger = document.querySelector<HTMLButtonElement>(
+    '[aria-label="Extract and summarize"]',
+  )!;
+  await act(async () => {
+    trigger.focus();
+    trigger.click();
+  });
+  const extract = document.querySelector<HTMLButtonElement>(".note-summary-menu [role=menuitem]")!;
+  await act(async () => extract.click());
+  const input = document.querySelector<HTMLInputElement>('.choice-modal input[type="url"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      input,
+      "https://example.org/article",
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  await act(async () => {
+    input.form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(dom.editor.getText()).toContain("Extracted text.");
+  expect(document.activeElement).toBe(dom);
 });
 
 it("pastes an active, resizable note image and keeps rich text with an image preview formatted", async () => {

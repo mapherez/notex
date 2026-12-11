@@ -1,5 +1,6 @@
 mod credential_store;
 mod external_links;
+mod extract;
 mod google_auth;
 mod library_context;
 mod mcp_bridge;
@@ -28,6 +29,7 @@ pub fn run() {
             google_auth::notex_google_activate,
             google_auth::notex_google_access_token,
             external_links::notex_open_external_url,
+            extract::notex_fetch_extraction_source,
             mcp_bridge::notex_mcp_get_state,
             mcp_bridge::notex_mcp_initialize,
             mcp_bridge::notex_mcp_start_authorization,

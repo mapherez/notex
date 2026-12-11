@@ -375,7 +375,24 @@
       "quickSummarize": "Resumo rápido",
       "summarize": "Resumir",
       "inDevelopment": "«{{action}}» está em desenvolvimento.",
-      "requiresLlm": "Requer um modelo de linguagem configurado nas definições."
+      "requiresLlm": "Requer um modelo de linguagem configurado nas definições.",
+      "extractTitle": "Extrair conteúdo",
+      "sourceUrl": "URL de origem",
+      "captionLanguage": "Idioma das legendas",
+      "chooseCaptionLanguage": "Escolhe o idioma das legendas",
+      "extracting": "A extrair conteúdo…",
+      "errors": {
+        "invalidUrl": "Introduz um URL público que comece por http:// ou https://.",
+        "unsupportedContent": "Esta ligação não aponta para uma página ou ficheiro de texto suportado.",
+        "sourceTooLarge": "A página é demasiado grande para extrair.",
+        "fetchFailed": "Não foi possível ler a origem. Verifica o URL e tenta novamente.",
+        "browserFetchFailed": "O navegador não conseguiu ler esta origem. Tenta a mesma ligação na aplicação NoteX para computador.",
+        "noText": "Não foi encontrado texto legível neste URL.",
+        "noCaptions": "Este vídeo do YouTube não apresenta legendas.",
+        "captionsUnavailable": "O YouTube não devolveu uma transcrição legível para este vídeo.",
+        "captionLanguageUnavailable": "O YouTube não devolveu legendas no idioma selecionado. Tenta novamente ou escolhe outro idioma.",
+        "blockUnavailable": "O bloco onde iniciaste a extração já não está disponível."
+      }
     },
     "tableMenu": "Ações de tabela",
     "text": "Texto",

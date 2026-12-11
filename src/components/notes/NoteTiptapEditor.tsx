@@ -80,6 +80,7 @@ import { useToastStore } from "../../store/useToastStore";
 import { editorSettings } from "../../config/appSettings";
 import { useNoteImageResize } from "./useNoteImageResize";
 import { NoteImagePreview } from "./NoteImagePreview";
+import { ExtractContentModal } from "./ExtractContentModal";
 import {
   createNoteContentExtensions,
   createNoteInlineExtensions,
@@ -103,7 +104,7 @@ type NoteTiptapEditorProps = {
   onChange: (contentJson: TiptapDocument, contentText: string) => void;
   onDeleteFile: (fileId: string) => Promise<void>;
   onFocus?: () => void;
-  onPendingFileInsertChange?: (pending: boolean) => void;
+  onPendingInsertChange?: (pending: boolean) => void;
   onRequestFileUpload: RequestNoteFileUpload;
   onTouchEditStart?: () => void;
   onToolbarTargetChange: (target: NoteTiptapToolbarTarget) => void;
@@ -118,6 +119,7 @@ export type NoteTiptapToolbarTarget =
       editor: Editor;
       insertFile: (kind: NoteFileKind) => Promise<void>;
       kind: "content";
+      onPendingInsertChange?: (pending: boolean) => void;
     }
   | {
       blockId?: string;
@@ -248,7 +250,7 @@ export function NoteTiptapEditor({
   onChange,
   onDeleteFile,
   onFocus,
-  onPendingFileInsertChange,
+  onPendingInsertChange,
   onRequestFileUpload,
   onTouchEditStart,
   onToolbarTargetChange,
@@ -370,7 +372,7 @@ export function NoteTiptapEditor({
         }
       };
       editor.on("transaction", mapTarget);
-      onPendingFileInsertChange?.(true);
+      onPendingInsertChange?.(true);
       try {
         const file = await onRequestFileUpload(kind, source);
         if (file?.kind !== "image") return;
@@ -402,10 +404,10 @@ export function NoteTiptapEditor({
         await onDeleteFile(file.id);
       } finally {
         editor.off("transaction", mapTarget);
-        requestAnimationFrame(() => onPendingFileInsertChange?.(false));
+        requestAnimationFrame(() => onPendingInsertChange?.(false));
       }
     },
-    [editor, onDeleteFile, onPendingFileInsertChange, onRequestFileUpload],
+    [editor, onDeleteFile, onPendingInsertChange, onRequestFileUpload],
   );
 
   useEffect(() => {
@@ -498,6 +500,7 @@ export function NoteTiptapEditor({
         editor,
         insertFile: insertUploadedFile,
         kind: "content",
+        onPendingInsertChange,
       });
     };
 
@@ -510,7 +513,7 @@ export function NoteTiptapEditor({
       editor.off("selectionUpdate", publishTarget);
       editor.off("update", publishTarget);
     };
-  }, [blockId, editor, insertUploadedFile, onToolbarTargetChange]);
+  }, [blockId, editor, insertUploadedFile, onPendingInsertChange, onToolbarTargetChange]);
 
   return (
     <div
@@ -867,6 +870,10 @@ export function NoteTiptapToolbar({
   t: ReturnType<typeof useI18n>["t"];
 }) {
   const [tableMenuOpen, setTableMenuOpen] = useState(false);
+  const [extractTarget, setExtractTarget] = useState<Extract<
+    NoteTiptapToolbarTarget,
+    { kind: "content" }
+  > | null>(null);
   const [toolbarStateVersion, setToolbarStateVersion] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -1488,6 +1495,7 @@ export function NoteTiptapToolbar({
         <SummaryToolbarMenu
           disabled={contentUnavailable || !menusEnabled}
           floating={floatingMenus}
+          onExtract={() => setExtractTarget(contentTarget)}
         />
       </div>
       {scrollAffordances && canScrollLeft ? (
@@ -1506,11 +1514,22 @@ export function NoteTiptapToolbar({
           <ChevronRight />
         </span>
       ) : null}
+      {extractTarget && (
+        <ExtractContentModal target={extractTarget} onClose={() => setExtractTarget(null)} />
+      )}
     </div>
   );
 }
 
-function SummaryToolbarMenu({ disabled, floating }: { disabled: boolean; floating: boolean }) {
+function SummaryToolbarMenu({
+  disabled,
+  floating,
+  onExtract,
+}: {
+  disabled: boolean;
+  floating: boolean;
+  onExtract: () => void;
+}) {
   const { t } = useI18n();
   const [openedBy, setOpenedBy] = useState<"keyboard" | "pointer" | null>(null);
   const open = openedBy !== null;
@@ -1557,24 +1576,34 @@ function SummaryToolbarMenu({ disabled, floating }: { disabled: boolean; floatin
       aria-label={label}
       onMouseDown={preserveToolbarSelection}
     >
-      {["editor.summary.extract", "editor.summary.quickSummarize"].map((key) => {
-        const action = t(key);
-        return (
-          <button
-            key={key}
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            onClick={() => {
-              if (focusOptions) menu.closeAndFocus();
-              else close();
-              useToastStore.getState().pushToast(t("editor.summary.inDevelopment", { action }));
-            }}
-          >
-            {action}
-          </button>
-        );
-      })}
+      <button
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        onClick={() => {
+          if (focusOptions) menu.closeAndFocus();
+          else close();
+          onExtract();
+        }}
+      >
+        {t("editor.summary.extract")}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        onClick={() => {
+          if (focusOptions) menu.closeAndFocus();
+          else close();
+          useToastStore
+            .getState()
+            .pushToast(
+              t("editor.summary.inDevelopment", { action: t("editor.summary.quickSummarize") }),
+            );
+        }}
+      >
+        {t("editor.summary.quickSummarize")}
+      </button>
       <button type="button" role="menuitem" disabled title={t("editor.summary.requiresLlm")}>
         {t("editor.summary.summarize")}
       </button>

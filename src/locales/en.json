@@ -375,7 +375,24 @@
       "quickSummarize": "Quick Summarize",
       "summarize": "Summarize",
       "inDevelopment": "“{{action}}” is in development.",
-      "requiresLlm": "Requires a language model configured in Settings."
+      "requiresLlm": "Requires a language model configured in Settings.",
+      "extractTitle": "Extract content",
+      "sourceUrl": "Source URL",
+      "captionLanguage": "Caption language",
+      "chooseCaptionLanguage": "Choose a caption language",
+      "extracting": "Extracting content…",
+      "errors": {
+        "invalidUrl": "Enter a public URL beginning with http:// or https://.",
+        "unsupportedContent": "This link does not point to a supported page or text file.",
+        "sourceTooLarge": "The page is too large to extract.",
+        "fetchFailed": "Could not read the source. Check the URL and try again.",
+        "browserFetchFailed": "The browser could not read this source. Try the same link in the NoteX desktop app.",
+        "noText": "No readable text was found at this URL.",
+        "noCaptions": "This YouTube video does not list any captions.",
+        "captionsUnavailable": "YouTube did not return a readable transcript for this video.",
+        "captionLanguageUnavailable": "YouTube did not return captions for the selected language. Try again or choose another language.",
+        "blockUnavailable": "The original block is no longer available."
+      }
     },
     "tableMenu": "Table actions",
     "text": "Text",

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n/I18nProvider";
 
@@ -17,19 +17,23 @@ export function AppModal({
   className,
   describedBy,
   dismissible = true,
+  initialFocusRef,
   labelledBy,
   onClose,
   open,
   restoreFocus = true,
+  returnFocusRef,
 }: {
   children: ReactNode;
   className?: string;
   describedBy?: string;
   dismissible?: boolean;
+  initialFocusRef?: RefObject<HTMLElement>;
   labelledBy: string;
   onClose: () => void;
   open: boolean;
   restoreFocus?: boolean;
+  returnFocusRef?: RefObject<HTMLElement>;
 }) {
   const { t } = useI18n();
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -84,7 +88,8 @@ export function AppModal({
     const rootWasInert = appRoot?.inert ?? false;
     const previousBodyOverflow = document.body.style.overflow;
     const focusFrame = window.requestAnimationFrame(() => {
-      const firstFocusable = modalRef.current?.querySelector<HTMLElement>(focusableSelector);
+      const firstFocusable =
+        initialFocusRef?.current ?? modalRef.current?.querySelector<HTMLElement>(focusableSelector);
       (firstFocusable ?? modalRef.current)?.focus();
     });
 
@@ -136,11 +141,13 @@ export function AppModal({
         appRoot.inert = rootWasInert;
       }
       document.body.style.overflow = previousBodyOverflow;
-      if (restoreFocusRef.current && previouslyFocused?.isConnected) {
-        previouslyFocused.focus();
+      if (restoreFocusRef.current) {
+        const returnTarget = returnFocusRef?.current;
+        const focusTarget = returnTarget?.isConnected ? returnTarget : previouslyFocused;
+        if (focusTarget?.isConnected) focusTarget.focus();
       }
     };
-  }, [open]);
+  }, [initialFocusRef, open, returnFocusRef]);
 
   if (!open) {
     return null;

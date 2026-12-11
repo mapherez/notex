@@ -2410,7 +2410,7 @@ function BlockEditor({
   const lastTypingNonceRef = useRef<number | null>(null);
   const contentJsonRef = useRef<TiptapDocument | null>(contentJson);
   const contentTextRef = useRef(contentText);
-  const pendingFileInsertsRef = useRef(0);
+  const pendingInsertsRef = useRef(0);
   const touchHoldTimerRef = useRef<number | null>(null);
   const touchMenuTimerRef = useRef<number | null>(null);
   const touchHoldPointerRef = useRef<{
@@ -2634,8 +2634,8 @@ function BlockEditor({
     updateBlock,
   ]);
 
-  function setFileInsertPending(pending: boolean) {
-    pendingFileInsertsRef.current += pending ? 1 : -1;
+  const setInsertPending = useCallback((pending: boolean) => {
+    pendingInsertsRef.current += pending ? 1 : -1;
     if (pending) {
       setContentJson((current) => current ?? emptyTiptapDocument);
       setContentActive(true);
@@ -2644,13 +2644,13 @@ function BlockEditor({
 
     requestAnimationFrame(() => {
       if (
-        !pendingFileInsertsRef.current &&
+        !pendingInsertsRef.current &&
         !hasTiptapContent(contentJsonRef.current, contentTextRef.current)
       ) {
         setContentActive(false);
       }
     });
-  }
+  }, []);
 
   return (
     <article
@@ -2749,7 +2749,7 @@ function BlockEditor({
             bubbleMenuEnabled={bubbleMenuEnabled}
             insertTextRequest={contentTypingRequest}
             onBlur={() => {
-              if (pendingFileInsertsRef.current) {
+              if (pendingInsertsRef.current) {
                 return;
               }
               if (!hasTiptapContent(contentJson, contentText)) {
@@ -2765,7 +2765,7 @@ function BlockEditor({
             }}
             onDeleteFile={onDeleteFile}
             onFocus={() => setContentActive(true)}
-            onPendingFileInsertChange={setFileInsertPending}
+            onPendingInsertChange={setInsertPending}
             onRequestFileUpload={onRequestFileUpload}
             onTouchEditStart={() => beginTouchEditing("content")}
             onToolbarTargetChange={onToolbarTargetChange}

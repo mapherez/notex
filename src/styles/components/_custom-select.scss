@@ -62,7 +62,7 @@
   right: auto;
   z-index: 80;
   display: grid;
-  width: max(100%, 13rem);
+  width: max(var(--nx-popover-anchor-width, 100%), 13rem);
   max-width: var(--nx-popover-max-width, calc(100vw - (var(--nx-page-gutter) * 2)));
   max-height: min(17rem, var(--nx-popover-max-height, 17rem));
   overflow: auto;
