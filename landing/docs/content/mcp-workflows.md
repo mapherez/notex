@@ -4,15 +4,21 @@ MCP exposes NoteX actions to a compatible AI client. It does not run an AI model
 
 ## What a client can do
 
-| Area            | Available actions                                                            |
-| --------------- | ---------------------------------------------------------------------------- |
-| Read            | Check status, search notes, read notes and blocks, list tags and collections |
-| Write           | Create notes, update headers, add or edit blocks, delete or reorder blocks   |
-| Organize        | Manage tags and collections, set favorites, pins, and thumbnails             |
-| Connect content | Manage linked notes, examples, and related links                             |
-| Trash           | Move, restore, permanently delete notes, and clear trash                     |
+| Area            | Available actions                                                              |
+| --------------- | ------------------------------------------------------------------------------ |
+| Read            | Check status, search notes, read notes and blocks, list tags and collections   |
+| Write           | Create notes, edit headers and blocks, insert images, delete or reorder blocks |
+| Organize        | Manage tags and collections, set favorites, pins, and thumbnails               |
+| Connect content | Manage linked notes, examples, and related links                               |
+| Trash           | Move, restore, permanently delete notes, and clear trash                       |
 
-Images and attachment uploads are not accepted through MCP. Add those through the app. Deleting a complete block through MCP also removes its associated stored files.
+## Add an image
+
+> Put the diagram from this image URL at the beginning of the Overview block. Center it and keep the existing text.
+
+The client can use `add_note_image` with a direct public HTTP(S) URL (up to 10 MiB) or Base64 data (up to 1 MiB decoded). URL imports contact the image host. NoteX saves a copy that remains available offline. Supported formats include PNG, JPEG, GIF, WebP, BMP and AVIF. Use the app to attach other files.
+
+When a client reads a block with `get_note_block`, it receives the image positions, alignment, width and reference markers. Image bytes and local paths stay on your device. To edit the text with `update_note_block`, keep each existing image marker exactly once in the HTML. A missing or duplicate reference blocks the edit. Deleting a complete block also removes its associated stored files.
 
 ## Find and summarize
 

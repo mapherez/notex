@@ -34,7 +34,7 @@ content, tags, or collection. Notes matching more distinct terms are ranked
 first, followed by match source and most recent update.
 
 Write tools: `create_note`, `update_note_header`, `add_note_block`,
-`update_note_block`, `delete_note_block`, `reorder_note_blocks`,
+`update_note_block`, `add_note_image`, `delete_note_block`, `reorder_note_blocks`,
 `set_note_tags`, `set_note_favorite`, `set_note_pinned`, and
 `set_note_thumbnail`.
 
@@ -67,9 +67,51 @@ Permanent deletion cannot be undone. Before `clear_trash`, the client calls
 `get_trash_status` and passes its `stateToken`. If the trash has changed, the
 clear call fails without deleting anything and the client must check it again.
 
-Text and supported HTML formatting are accepted. Attachments and images are not
-accepted through MCP. Existing attachments are removed from local storage when
-their complete block is deleted.
+### Insert an image
+
+Use `get_note_block` to read the target block and its `noteVersion`. If the note
+has no block yet, call `add_note_block` and use the returned `blockId` and
+`version`. Send `add_note_image` the current IDs and version, for example
+
+```json
+{
+  "noteId": "note-123",
+  "blockId": "block-456",
+  "expectedVersion": 12,
+  "url": "https://example.org/diagram.png",
+  "position": "end",
+  "align": "center",
+  "width": 500
+}
+```
+
+Provide exactly one source. A direct public HTTP(S) `url` lets the desktop
+app download up to 10 MiB. The remote host will receive the request.
+Alternatively, send standard `base64` without a data URL prefix, up to 1 MiB
+decoded. Both sources support PNG, JPEG, GIF, WebP, BMP and AVIF. Local
+paths and general file uploads are unsupported. NoteX stores its own copy
+in the library and includes it in attachment backups.
+
+The default placement is `end`. Use `start` or a zero-based integer to insert
+before a top-level body element. A heading, paragraph, list, table or image each
+counts as one element. The index equal to the element count appends. Optional
+`align` accepts `left`, `center` (default) or `right`. Optional `width` is in
+pixels, from 160 through 4096. The result includes `noteId`, `blockId`, the
+inserted `position` and the new `version`. Use that version for the next edit.
+
+### Edit a block containing images
+
+`get_note_block` returns an `images` array with each image's `ref`, top-level
+`position`, `align` and `width` in document order. The text uses markers such
+as `[Image 1]`. The HTML includes `<notex-image data-ref="1"></notex-image>`
+at the image location. The client receives neither image bytes nor local paths.
+
+When replacing a body with `update_note_block`, edit the returned HTML and
+keep each image marker exactly once. References apply only to that block
+version. Missing, duplicated or unknown references cause `UNSUPPORTED_CONTENT`
+and leave the note unchanged. For a title-only edit, omit `content`. To
+remove individual images, use the app. Deleting the entire block also
+removes its associated files from local storage.
 
 ### Rich text
 

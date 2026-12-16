@@ -13,6 +13,7 @@ import {
 import type { TiptapDocument } from "../models/models";
 import { isSafeMarkdownHref } from "../utils/markdown";
 import { textToTiptapDocument } from "../utils/richText";
+import { blockImages, mcpContentExtensions } from "./imageReferences";
 
 export type ParsedBlockRichText = {
   contentJson: TiptapDocument;
@@ -72,6 +73,7 @@ const contentTags = new Set([
   "hr",
   "label",
   "li",
+  "notex-image",
   "notex-tip",
   "ol",
   "pre",
@@ -117,10 +119,28 @@ export function parseMcpInlineRichText(input: RichTextInput): string {
   }
 }
 
-export function parseMcpBlockRichText(input: RichTextInput): ParsedBlockRichText {
+export function parseMcpBlockRichText(
+  input: RichTextInput,
+  current?: TiptapDocument | null,
+): ParsedBlockRichText {
   try {
-    const documentValue = parseRichTextDocument(input, contentExtensions, contentTags);
+    const documentValue = parseRichTextDocument(input, mcpContentExtensions, contentTags);
     assertSafeDocument(documentValue);
+    const remaining = new Map(blockImages(current).map(({ ref, node }) => [ref, node]));
+    function restoreImages(node: JSONContent): JSONContent {
+      if (node.type === "mcpImage") {
+        const ref = node.attrs?.ref;
+        const original = remaining.get(ref);
+        if (!original)
+          throw new UnsupportedRichTextInputError("Unknown or duplicate image reference.");
+        remaining.delete(ref);
+        return original;
+      }
+      if (node.content) node.content = node.content.map(restoreImages);
+      return node;
+    }
+    restoreImages(documentValue);
+    if (remaining.size) throw new UnsupportedRichTextInputError("Missing image reference.");
     return {
       contentJson: documentValue as TiptapDocument,
       contentText: generateText(documentValue, contentExtensions, { blockSeparator: "\n" }),
@@ -185,6 +205,7 @@ function sanitizeChildren(parent: ParentNode, allowedTags: Set<string>) {
 function sanitizeAttributes(element: HTMLElement, tagName: string) {
   for (const attribute of Array.from(element.attributes)) {
     const name = attribute.name.toLowerCase();
+    if (tagName === "notex-image" && name === "data-ref") continue;
     if (name === "href" && tagName === "a") {
       if (!isSafeMarkdownHref(attribute.value)) {
         element.removeAttribute(attribute.name);

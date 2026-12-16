@@ -197,6 +197,105 @@
   font-size: 0.9rem;
 }
 
+.image-picker__form {
+  margin: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nx-space-4);
+}
+
+.image-picker__form label {
+  display: grid;
+  gap: var(--nx-space-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.image-picker__form input:focus-visible {
+  border-color: var(--nx-color-accent);
+}
+
+.image-picker__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--nx-space-3);
+  color: var(--nx-color-text-muted);
+  font-size: 0.85rem;
+}
+
+.image-picker__divider::before,
+.image-picker__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--nx-color-border);
+}
+
+.image-picker__drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--nx-space-3);
+  padding: var(--nx-space-5);
+  min-height: 10rem;
+  border-radius: var(--nx-radius-md);
+  border: 1px dashed var(--nx-color-border-strong);
+  background: var(--nx-color-surface);
+  color: var(--nx-color-text-muted);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.image-picker__drop.is-dragging {
+  border-color: var(--nx-color-accent);
+  background: color-mix(in srgb, var(--nx-color-accent) 9%, var(--nx-color-surface));
+}
+
+.image-picker__drop > svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  color: var(--nx-color-accent-strong);
+}
+
+.image-picker__choose {
+  border: 1px solid var(--nx-color-border);
+  border-radius: var(--nx-radius-sm);
+  background: var(--nx-color-surface-elevated);
+  color: var(--nx-color-text);
+  font-weight: 600;
+  padding: var(--nx-space-2) var(--nx-space-4);
+}
+
+.image-picker__choose:hover,
+.image-picker__choose:focus-visible {
+  background: var(--nx-color-hover);
+  border-color: var(--nx-color-border-strong);
+}
+
+.image-picker__drop img {
+  display: block;
+  max-width: 100%;
+  max-height: min(32dvh, 18rem);
+  object-fit: contain;
+  border-radius: var(--nx-radius-sm);
+}
+
+.image-picker__drop .image-picker__clear {
+  position: absolute;
+  right: var(--nx-space-2);
+  top: var(--nx-space-2);
+  background: var(--nx-color-surface-elevated);
+}
+
+.image-picker__form [role="alert"] {
+  color: var(--nx-color-danger);
+  font-size: 0.9rem;
+}
+
+.image-picker__form button:disabled {
+  cursor: default;
+}
+
 .choice-modal-checkbox input {
   width: 1rem;
   height: 1rem;

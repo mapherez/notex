@@ -108,13 +108,38 @@ describe("NoteX MCP contract", () => {
   });
 
   it("publishes all feature-parity tools with the intended scopes and annotations", () => {
-    expect(commandNames).toHaveLength(34);
+    expect(commandNames).toHaveLength(35);
+    expect(commandScope.add_note_image).toBe("notex:edit");
+    expect(toolMetadata.add_note_image.annotations.openWorldHint).toBe(true);
     expect(commandScope.create_collection).toBe("notex:create");
     expect(commandScope.update_collection).toBe("notex:edit");
     expect(commandScope.delete_collection).toBe("notex:delete");
     expect(toolMetadata.delete_note_block.annotations.destructiveHint).toBe(true);
     expect(toolMetadata.reorder_note_blocks.annotations.destructiveHint).toBe(false);
     expect(createToolManifest().tools.map((tool) => tool.name)).toContain("add_linked_note");
+  });
+
+  it("accepts exactly one bounded image source and a supported placement", () => {
+    const block = { noteId: "note", blockId: "block", expectedVersion: 1 };
+    const url = "https://example.org/a.png";
+    for (const source of [
+      { url, position: "start" },
+      { base64: "AAAA", position: 0 },
+    ]) {
+      expect(parseCommandInput("add_note_image", { ...block, ...source })).toMatchObject(source);
+    }
+    for (const source of [
+      {},
+      { url, base64: "AAAA" },
+      { url: "file:///private" },
+      { url, path: "/tmp/x" },
+      { url, position: -1 },
+      { url, width: 0 },
+      { url, align: "top" },
+      { base64: "A".repeat(1_400_000) },
+    ]) {
+      expect(() => parseCommandInput("add_note_image", { ...block, ...source })).toThrow();
+    }
   });
 
   it("models the additional note fields required by the new tools", () => {

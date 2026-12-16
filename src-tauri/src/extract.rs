@@ -7,6 +7,7 @@ use serde::Serialize;
 use std::{io, net::IpAddr, sync::Arc, time::Duration};
 
 const MAX_SOURCE_BYTES: usize = 4 * 1024 * 1024;
+const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
 const CANNOT_FETCH: &str = "fetchFailed";
 const YOUTUBE_TRANSCRIPT_PANEL: &str =
     "https://www.youtube.com/youtubei/v1/get_panel?prettyPrint=false";
@@ -24,6 +25,41 @@ pub(crate) async fn notex_fetch_extraction_source(
     url: String,
     panel_request: Option<serde_json::Value>,
 ) -> Result<ExtractionSource, String> {
+    let (url, content_type, bytes) =
+        fetch_public_source(url, panel_request, MAX_SOURCE_BYTES, |mime| {
+            matches!(
+                mime,
+                "text/html"
+                    | "application/xhtml+xml"
+                    | "text/plain"
+                    | "application/json"
+                    | "text/vtt"
+            )
+        })
+        .await?;
+    Ok(ExtractionSource {
+        url,
+        content_type,
+        text: String::from_utf8_lossy(&bytes).into_owned(),
+    })
+}
+
+#[tauri::command]
+pub(crate) async fn notex_fetch_image(url: String) -> Result<tauri::ipc::Response, String> {
+    let (_, _, bytes) = fetch_public_source(url, None, MAX_IMAGE_BYTES, |mime| {
+        mime.starts_with("image/") || mime == "application/octet-stream" || mime.is_empty()
+    })
+    .await?;
+    // The shared importer checks the file signature and decodes the image before storage.
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+async fn fetch_public_source(
+    url: String,
+    panel_request: Option<serde_json::Value>,
+    limit: usize,
+    accepts: fn(&str) -> bool,
+) -> Result<(String, String, Vec<u8>), String> {
     let url = Url::parse(&url).map_err(|_| "invalidUrl")?;
     if !is_public_http_url(&url) {
         return Err("invalidUrl".into());
@@ -67,32 +103,24 @@ pub(crate) async fn notex_fetch_extraction_source(
         .unwrap_or_default()
         .to_owned();
     let mime = content_type.split(';').next().unwrap_or_default().trim();
-    if !matches!(
-        mime,
-        "text/html" | "application/xhtml+xml" | "text/plain" | "application/json" | "text/vtt"
-    ) {
+    if !accepts(&mime.to_ascii_lowercase()) {
         return Err("unsupportedContent".into());
     }
     if response
         .content_length()
-        .is_some_and(|length| length > MAX_SOURCE_BYTES as u64)
+        .is_some_and(|length| length > limit as u64)
     {
         return Err("sourceTooLarge".into());
     }
     let url = response.url().to_string();
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|_| CANNOT_FETCH)? {
-        if bytes.len() + chunk.len() > MAX_SOURCE_BYTES {
+        if bytes.len() + chunk.len() > limit {
             return Err("sourceTooLarge".into());
         }
         bytes.extend_from_slice(&chunk);
     }
-    let text = String::from_utf8_lossy(&bytes).into_owned();
-    Ok(ExtractionSource {
-        url,
-        content_type,
-        text,
-    })
+    Ok((url, content_type, bytes))
 }
 
 struct PublicDns;
@@ -153,6 +181,19 @@ fn is_public_address(ip: IpAddr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn image_import_rejects_non_public_sources_before_fetching() {
+        for value in [
+            "file:///tmp/test.png",
+            "http://localhost/test.png",
+            "http://[::1]/",
+        ] {
+            assert!(
+                matches!(notex_fetch_image(value.into()).await, Err(code) if code == "invalidUrl")
+            );
+        }
+    }
 
     #[test]
     fn limits_extraction_to_public_http_sources() {

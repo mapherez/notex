@@ -2556,6 +2556,7 @@ function BlockEditor({
     () => () => {
       draftRevisionRef.current += 1;
       setLocalDraftPending(noteId, draftSourceId, false);
+      setLocalDraftPending(noteId, `${draftSourceId}:insert`, false);
       clearTouchHoldTimer();
       clearTouchMenuTimer();
       if (suppressHoldClickTimerRef.current !== null) {
@@ -2635,23 +2636,27 @@ function BlockEditor({
     updateBlock,
   ]);
 
-  const setInsertPending = useCallback((pending: boolean) => {
-    pendingInsertsRef.current += pending ? 1 : -1;
-    if (pending) {
-      setContentJson((current) => current ?? emptyTiptapDocument);
-      setContentActive(true);
-      return;
-    }
-
-    requestAnimationFrame(() => {
-      if (
-        !pendingInsertsRef.current &&
-        !hasTiptapContent(contentJsonRef.current, contentTextRef.current)
-      ) {
-        setContentActive(false);
+  const setInsertPending = useCallback(
+    (pending: boolean) => {
+      pendingInsertsRef.current += pending ? 1 : -1;
+      setLocalDraftPending(noteId, `${draftSourceId}:insert`, pendingInsertsRef.current > 0);
+      if (pending) {
+        setContentJson((current) => current ?? emptyTiptapDocument);
+        setContentActive(true);
+        return;
       }
-    });
-  }, []);
+
+      requestAnimationFrame(() => {
+        if (
+          !pendingInsertsRef.current &&
+          !hasTiptapContent(contentJsonRef.current, contentTextRef.current)
+        ) {
+          setContentActive(false);
+        }
+      });
+    },
+    [noteId, draftSourceId],
+  );
 
   return (
     <article

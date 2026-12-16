@@ -24,6 +24,11 @@ export type NoteFileSource = string | File | { fileId: string };
 const imageExtensions = ["apng", "avif", "bmp", "gif", "jpeg", "jpg", "png", "svg", "webp"];
 const fileExtensions = ["csv", "doc", "docx", "md", "pdf", "txt", "xls", "xlsx"];
 
+export function isNoteImagePath(path: string) {
+  const extension = path.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase();
+  return Boolean(extension && imageExtensions.includes(extension));
+}
+
 export function noteImageMimeType(file: File) {
   if (file.type.startsWith("image/")) return file.type;
   if (file.type && file.type !== "application/octet-stream") return undefined;

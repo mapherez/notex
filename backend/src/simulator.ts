@@ -42,6 +42,7 @@ const fixtures: Record<CommandName, unknown> = {
   update_note_header: { noteId: "simulated-note", version: 2 },
   add_note_block: { noteId: "simulated-note", version: 2, blockId: "simulated-block" },
   update_note_block: { noteId: "simulated-note", version: 2, blockId: "simulated-block" },
+  add_note_image: { noteId: "simulated-note", version: 2, blockId: "simulated-block", position: 0 },
   set_note_tags: { noteId: "simulated-note", version: 2 },
   set_note_favorite: { noteId: "simulated-note", version: 2 },
   set_note_pinned: { noteId: "simulated-note", version: 2 },

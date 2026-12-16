@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BRIDGE_PROTOCOL_VERSION, type CommandName, type CommandOutput } from "@notex/mcp-contract";
 import type { Note, NoteBlock } from "../models/models";
 import { useKnowledgeStore } from "../../store/useKnowledgeStore";
 import { useNotesStore } from "../../store/useNotesStore";
 import { dispatchMcpCommand, type McpBridgeResponse } from "./dispatcher";
 import { setLocalDraftPending } from "./noteMutationCoordinator";
+import * as noteImages from "../services/noteImages";
 
 const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
 
@@ -33,6 +34,10 @@ const activeNote = createNote({
       sortOrder: 2,
       title: "Later",
       contentText: "Second",
+      contentJson: {
+        type: "doc",
+        content: [{ type: "paragraph", content: [{ type: "text", text: "Second" }] }],
+      },
     }),
     createBlock({
       id: "block-first",
@@ -245,6 +250,149 @@ describe("dispatchMcpCommand", () => {
     expect(block.content.html).toContain("<p>Body needle</p>");
     expect(block.content.html).not.toContain("notex-file");
     expect(block.content.html).not.toContain("private.pdf");
+  });
+
+  describe("add_note_image", () => {
+    const target = { noteId: activeNote.id, blockId: "block-later", expectedVersion: 4 };
+    const url = "https://example.org/a.png?private=token";
+    const bytes = Uint8Array.of(1, 2, 3);
+    const image = new File([bytes], "image.png", { type: "image/png" });
+    Object.defineProperty(image, "arrayBuffer", { value: async () => bytes.buffer });
+    beforeEach(() => {
+      vi.spyOn(noteImages, "imageFromUrl").mockResolvedValue(image);
+      vi.spyOn(noteImages, "imageFromBase64").mockResolvedValue(image);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it("stores an inline image, file and revision together and preserves the exact image on an HTML edit", async () => {
+      const call = request("add_note_image", {
+        ...target,
+        url,
+        position: "start",
+        align: "right",
+        width: 555,
+      });
+      const added = successResult<"add_note_image">(await dispatchMcpCommand(call, "test"));
+      expect(added).toEqual({
+        noteId: target.noteId,
+        blockId: target.blockId,
+        version: 5,
+        position: 0,
+      });
+      expect(noteImages.imageFromUrl).toHaveBeenCalledWith(url);
+      expect(invokeMock.mock.calls.map(([command]) => command)).toEqual([
+        "notex_note_file_write",
+        "notex_sqlite_transaction",
+      ]);
+      expect(
+        invokeMock.mock.calls[1][1].operations.map((op: { table: string }) => op.table),
+      ).toEqual(["noteFiles", "noteBlocks", "notes"]);
+      const note = useNotesStore.getState().notes.find((item) => item.id === target.noteId)!;
+      const file = note.files![0];
+      expect(file).toMatchObject({ kind: "image", blockId: target.blockId, noteId: target.noteId });
+      const originalNode = note.blocks!.find((block) => block.id === target.blockId)!.contentJson!
+        .content![0];
+      expect(originalNode).toMatchObject({
+        type: "noteFile",
+        attrs: { id: file.id, width: 555, align: "right" },
+      });
+      const read = successResult<"get_note_block">(
+        await dispatchMcpCommand(request("get_note_block", target), "test"),
+      );
+      expect(read.images).toEqual([{ ref: "1", width: 555, align: "right", position: 0 }]);
+      expect(read.content.html).toContain('<notex-image data-ref="1"></notex-image>');
+      expect(read.content.text).toContain("[Image 1]");
+      expect(JSON.stringify(read)).not.toContain(file.id);
+      expect(JSON.stringify(read)).not.toMatch(/relativePath|checksum|image\.png|private=token/);
+      const update = (value: string) =>
+        dispatchMcpCommand(
+          request("update_note_block", {
+            ...target,
+            expectedVersion: read.noteVersion,
+            content: { format: "html", value },
+          }),
+          "test",
+        );
+      for (const invalid of [
+        "<p>Text only</p>",
+        read.content.html.repeat(2),
+        read.content.html.replace('ref="1"', 'ref="2"'),
+      ]) {
+        expectFailure(await update(invalid), "UNSUPPORTED_CONTENT");
+      }
+      const result = successResult<"update_note_block">(
+        await update("<p>Intro</p>" + read.content.html),
+      );
+      expect(result.version).toBe(6);
+      const saved = useNotesStore.getState().notes.find((item) => item.id === target.noteId)!;
+      expect(
+        saved.blocks!.find((block) => block.id === target.blockId)!.contentJson!.content![1],
+      ).toEqual(originalNode);
+      expect(saved.files).toEqual([file]);
+      expect(invokeMock).not.toHaveBeenCalledWith("notex_note_file_delete", expect.anything());
+    });
+
+    it("appends Base64 images without fetching or replacing existing paragraphs", async () => {
+      const result = successResult<"add_note_image">(
+        await dispatchMcpCommand(request("add_note_image", { ...target, base64: "AAAA" }), "test"),
+      );
+      expect(result.position).toBe(1);
+      expect(noteImages.imageFromUrl).not.toHaveBeenCalled();
+      const read = successResult<"get_note_block">(
+        await dispatchMcpCommand(request("get_note_block", target), "test"),
+      );
+      expect(read.images).toEqual([{ ref: "1", position: 1, align: "center", width: 420 }]);
+      expect(read.content.html).toMatch(/^<p>Second<\/p><notex-image/);
+      expect(read.content.text).toMatch(/^Second\s+\[Image 1\]/);
+    });
+
+    it("rejects stale, trashed, missing and out-of-range targets before downloading", async () => {
+      const call = (overrides: object) =>
+        dispatchMcpCommand(request("add_note_image", { ...target, url, ...overrides }), "test");
+      expectFailure(await call({ expectedVersion: 3 }), "CONFLICT");
+      expectFailure(await call({ blockId: "absent" }), "NOT_FOUND");
+      expectFailure(await call({ noteId: trashNote.id, expectedVersion: 2 }), "READ_ONLY_TRASH");
+      expectFailure(await call({ position: 8 }), "INVALID_INPUT");
+      expect(noteImages.imageFromUrl).not.toHaveBeenCalled();
+      expect(invokeMock).not.toHaveBeenCalled();
+    });
+
+    it("stops a late download if local editing has begun", async () => {
+      vi.mocked(noteImages.imageFromUrl).mockImplementationOnce(async () => {
+        setLocalDraftPending(target.noteId, "typing", true);
+        return image;
+      });
+      try {
+        expectFailure(
+          await dispatchMcpCommand(request("add_note_image", { ...target, url }), "test"),
+          "LOCAL_EDITS_PENDING",
+        );
+        expect(invokeMock).not.toHaveBeenCalled();
+      } finally {
+        setLocalDraftPending(target.noteId, "typing", false);
+      }
+    });
+
+    it.each(["cancel", "rollback"])(
+      "removes staged bytes on %s and leaves the note alone",
+      async (reason) => {
+        let active = true;
+        invokeMock.mockImplementation(async (command: string) => {
+          if (command === "notex_note_file_write" && reason === "cancel") active = false;
+          if (command === "notex_sqlite_transaction") throw Error("disk full");
+        });
+        const response = await dispatchMcpCommand(
+          { ...request("add_note_image", { ...target, url }), isActive: async () => active },
+          "test",
+        );
+        expectFailure(response, reason === "cancel" ? "TIMEOUT" : "INTERNAL");
+        expect(invokeMock).toHaveBeenLastCalledWith("notex_note_file_delete", {
+          libraryId: null,
+          relativePath: invokeMock.mock.calls[0][1].relativePath,
+        });
+        expect(useNotesStore.getState().notes).toEqual([activeNote, trashNote]);
+      },
+    );
   });
 
   it("filters and limits tags and collections with accent-insensitive queries", async () => {

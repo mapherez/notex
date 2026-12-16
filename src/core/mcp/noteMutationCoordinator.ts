@@ -14,6 +14,11 @@ export function hasNoteMutations(noteId: string) {
   return entries.has(noteId);
 }
 
+export function hasLocalEdits(noteId: string) {
+  const entry = entries.get(noteId);
+  return Boolean(entry && (entry.localDraftSources.size || entry.localSaveCounts.size));
+}
+
 export function waitForNoteMutations(timeoutMs = 10_000): Promise<void> {
   if (!entries.size) return Promise.resolve();
   return new Promise((resolve, reject) => {
@@ -66,7 +71,7 @@ export function beginLocalSave(noteId: string, sourceId: string) {
 
 export function tryBeginMcpMutation(noteId: string): McpMutationLease {
   const entry = getOrCreateEntry(noteId);
-  if (entry.localDraftSources.size || entry.localSaveCounts.size) {
+  if (hasLocalEdits(noteId)) {
     return { acquired: false, blockedBy: "local" };
   }
   if (entry.mcpMutationActive) {

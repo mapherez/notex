@@ -87,6 +87,7 @@ type NotesStore = {
     source: NoteFileSource,
     noteId: string,
     blockId: string | null,
+    placeImage?: (file: NoteFile) => Promise<TiptapDocument>,
   ) => Promise<NoteFile | null>;
   deleteFile: (noteId: string, fileId: string) => Promise<void>;
   moveNoteToTrash: (noteId: string) => Promise<void>;
@@ -517,13 +518,15 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
       notes: sortNotes(state.notes.map((item) => (item.id === noteId ? updated : item))),
     }));
   },
-  importFileForBlock: (source, noteId, blockId) =>
+  importFileForBlock: (source, noteId, blockId, placeImage) =>
     runNoteContentMutation(noteId, async () => {
       const note = await findAvailableNote(get().notes, noteId);
       if (!note) {
         return null;
       }
-      const finishSave = beginLocalSave(noteId, "attachment-import");
+      // The MCP caller already holds a mutation lease. Local editing places
+      // the node separately in the editor's mapped selection.
+      const finishSave = placeImage ? null : beginLocalSave(noteId, "attachment-import");
       try {
         // Placement belongs to the note model, not to the physical import. Images
         // follow their editor block; ordinary attachments live only in the panel.
@@ -541,18 +544,34 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
           relativePath: imported.relativePath,
           createdAt: imported.createdAt,
         };
-        const current = findNote(get().notes, noteId);
-        if (
-          !current ||
-          (fileBlockId && !current.blocks?.some((block) => block.id === fileBlockId))
-        ) {
-          await deleteNoteAttachment(imported.relativePath);
-          return null;
-        }
-        const updated = finalizeNote({ ...current, files: [...(current.files ?? []), file] });
+        let updated: Note;
         try {
-          await db.transaction("rw", [db.notes, db.noteFiles], async (db) => {
+          const contentJson = await placeImage?.(file);
+          const current = findNote(get().notes, noteId);
+          const block = current?.blocks?.find((item) => item.id === fileBlockId);
+          if (!current || (fileBlockId && !block) || (placeImage && !block)) {
+            await deleteNoteAttachment(imported.relativePath);
+            return null;
+          }
+          const changedBlock =
+            contentJson && block
+              ? {
+                  ...block,
+                  contentJson,
+                  kind: "content" as const,
+                  updatedAt: new Date().toISOString(),
+                }
+              : null;
+          updated = finalizeNote({
+            ...current,
+            files: [...(current.files ?? []), file],
+            blocks: changedBlock
+              ? current.blocks?.map((item) => (item.id === fileBlockId ? changedBlock : item))
+              : current.blocks,
+          });
+          await db.transaction("rw", [db.notes, db.noteFiles, db.noteBlocks], async (db) => {
             await db.noteFiles.put(file);
+            if (changedBlock) await db.noteBlocks.put(changedBlock);
             await db.notes.put(stripNoteRelations(updated));
           });
         } catch (error) {
@@ -564,7 +583,7 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
         }));
         return file;
       } finally {
-        finishSave();
+        finishSave?.();
       }
     }),
   deleteFile: async (noteId, fileId) => {

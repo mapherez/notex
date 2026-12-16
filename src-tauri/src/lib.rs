@@ -30,6 +30,7 @@ pub fn run() {
             google_auth::notex_google_access_token,
             external_links::notex_open_external_url,
             extract::notex_fetch_extraction_source,
+            extract::notex_fetch_image,
             mcp_bridge::notex_mcp_get_state,
             mcp_bridge::notex_mcp_initialize,
             mcp_bridge::notex_mcp_start_authorization,

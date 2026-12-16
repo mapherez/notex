@@ -369,6 +369,24 @@
     "quote": "Citação",
     "strikethrough": "Rasurado",
     "strikethroughText": "texto rasurado",
+    "image": {
+      "title": "Inserir imagem",
+      "url": "URL da imagem",
+      "or": "ou",
+      "drop": "Arrasta uma imagem para aqui",
+      "choose": "Escolher ficheiro",
+      "preview": "Pré-visualizar",
+      "insert": "Inserir",
+      "clear": "Limpar seleção",
+      "fetching": "A carregar imagem…",
+      "single": "Escolhe uma imagem de cada vez.",
+      "invalidUrl": "Introduz um URL público de imagem que comece por http:// ou https://.",
+      "sourceTooLarge": "Escolhe uma imagem com um máximo de 10 MiB.",
+      "unsupportedContent": "Escolhe uma imagem válida ou uma ligação direta para um ficheiro PNG, JPEG, GIF, WebP, BMP ou AVIF.",
+      "fetchFailed": "Não foi possível descarregar a imagem. Verifica o URL ou escolhe um ficheiro.",
+      "browserFetchFailed": "O navegador não conseguiu descarregar a imagem. Cola-a no editor ou escolhe um ficheiro.",
+      "blockUnavailable": "O bloco onde iniciaste a inserção já não está disponível."
+    },
     "summary": {
       "menu": "Extrair e resumir",
       "extract": "Extrair",
@@ -544,7 +562,8 @@
           "codeBlock": "Ativar ou desativar bloco de código.",
           "link": "Adicionar ou editar uma ligação.",
           "table": "Inserir uma tabela, ou entrar no modo de tabela quando o cursor está dentro de uma tabela.",
-          "imageFile": "Inserir uma imagem inline ou adicionar um ficheiro anexado."
+          "image": "Abrir a janela para inserir uma imagem por URL ou ficheiro.",
+          "file": "Anexar um ficheiro à nota."
         },
         "tableMode": "Depois de entrar no modo de tabela, adicionar uma coluna ou linha na direção da seta.",
         "orderedListTrigger": "No início de um parágrafo, criar uma lista numerada.",

@@ -1102,29 +1102,10 @@ function buildShortcutHelpGroups(t: ReturnType<typeof useI18n>["t"]) {
 }
 
 function buildToolbarShortcutItems(t: ReturnType<typeof useI18n>["t"]) {
-  const items = [];
-  let imageFileAdded = false;
-
-  for (const tool of editorSettings.noteTools) {
-    if (tool.id === "image" || tool.id === "file") {
-      if (imageFileAdded) {
-        continue;
-      }
-      imageFileAdded = true;
-      items.push({
-        keys: [formatShortcutForDisplay(tool.shortcut)],
-        description: t("profile.shortcuts.items.toolbar.imageFile"),
-      });
-      continue;
-    }
-
-    items.push({
-      keys: [formatShortcutForDisplay(tool.shortcut)],
-      description: t(`profile.shortcuts.items.toolbar.${tool.id}`),
-    });
-  }
-
-  return items;
+  return editorSettings.noteTools.map((tool) => ({
+    keys: [formatShortcutForDisplay(tool.shortcut)],
+    description: t(`profile.shortcuts.items.toolbar.${tool.id}`),
+  }));
 }
 
 function hasSkippedNoteImportItems(importInfo: NotexNoteImportInfo) {

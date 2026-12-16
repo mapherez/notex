@@ -197,7 +197,7 @@ describe("authenticated MCP protocol handler", () => {
         { jsonrpc: "2.0", id: 10, method: "tools/list", params: {} },
         protocolVersion,
       );
-      expect((listed.result as { tools: unknown[] }).tools).toHaveLength(34);
+      expect((listed.result as { tools: unknown[] }).tools).toHaveLength(35);
       const called = await sendMcp(
         harness,
         {

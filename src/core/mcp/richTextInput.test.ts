@@ -60,6 +60,28 @@ it("sanitizes inline headers using the inline editor schema", () => {
   expect(result).not.toContain("bad");
 });
 
+it("keeps image references inside tips and ignores injected file attributes", () => {
+  const image = {
+    type: "noteFile",
+    attrs: { id: "original", kind: "image", relativePath: "private/data", width: 340 },
+  };
+  const doc = {
+    type: "doc" as const,
+    content: [{ type: "noteTip", attrs: { title: "Test" }, content: [image] }],
+  };
+  const output = blockRichTextOutput(doc, "");
+  expect(output.html).toContain('<notex-tip title="Test"><notex-image data-ref="1"></notex-image>');
+  expect(output.html).not.toContain("private");
+  const input = {
+    format: "html" as const,
+    value: output.html.replace("data-ref", 'id="forged" src="file:///private" data-ref'),
+  };
+  const parsed = parseMcpBlockRichText(input, doc);
+  expect(parsed.contentJson.content?.[0]).toMatchObject({ content: [image] });
+  expect(() => parseMcpBlockRichText(input)).toThrow();
+  expect(() => parseMcpBlockRichText({ format: "text", value: "Replacement" }, doc)).toThrow();
+});
+
 it("parses NoteX colors, alignment, checklists, tips, and arbitrary table dimensions", () => {
   const input =
     '<p style="text-align: center"><span style="color: var(--nx-color-red)">' +

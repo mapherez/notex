@@ -8,7 +8,9 @@ schema.
 
 This work does not expose Profile, user settings, database management,
 import/export, updates, MCP controls, or other private application settings.
-File and image tools are also deferred.
+The original plan deferred file and image tools. A later update added
+`add_note_image` and image references in `get_note_block`. See the
+[local MCP guide](../MCP_LOCAL_USER_GUIDE.md#insert-an-image).
 
 ## Status
 
@@ -189,7 +191,7 @@ server expose the same tool set and the flow works from a real MCP client.
 
 ## Explicitly Deferred
 
-- Listing, importing, inserting, or deleting files and images through MCP.
+- General file management and deletion of individual images through MCP.
 - Profile and user-preference operations.
 - App updates, database import/export, and MCP start/stop controls.
 - Bulk note operations beyond existing trash clearing.

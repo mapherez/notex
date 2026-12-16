@@ -92,9 +92,8 @@ These shortcuts apply while the relevant note editor field has focus. Inline for
 | Ctrl / ⌘ + Alt + Shift + B | Toggle a code block                                                   |
 | Ctrl / ⌘ + L               | Add or edit a link                                                    |
 | Ctrl / ⌘ + T               | Insert a table, or enter table mode when the cursor is inside a table |
-| Ctrl / ⌘ + Alt + F         | Insert an inline image or add a file attachment                       |
-
-Image and file insertion share one shortcut, so they appear as a single entry here, just as they do in the app's shortcut list.
+| Ctrl / ⌘ + Alt + F         | Open the image picker to insert an image from a URL or file           |
+| Ctrl / ⌘ + Alt + Shift + F | Attach a file to the note                                             |
 
 ### Table mode
 

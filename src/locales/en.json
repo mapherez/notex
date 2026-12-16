@@ -369,6 +369,24 @@
     "quote": "Quote",
     "strikethrough": "Strikethrough",
     "strikethroughText": "struck text",
+    "image": {
+      "title": "Insert image",
+      "url": "Image URL",
+      "or": "or",
+      "drop": "Drop an image here",
+      "choose": "Choose file",
+      "preview": "Preview",
+      "insert": "Insert",
+      "clear": "Clear selection",
+      "fetching": "Loading image…",
+      "single": "Choose one image at a time.",
+      "invalidUrl": "Enter a public image URL beginning with http:// or https://.",
+      "sourceTooLarge": "Choose an image of 10 MiB or less.",
+      "unsupportedContent": "Choose a valid image or a direct link to a PNG, JPEG, GIF, WebP, BMP or AVIF file.",
+      "fetchFailed": "Could not download the image. Check the URL or choose a file.",
+      "browserFetchFailed": "The browser could not download this image. Paste it in the editor or choose a file.",
+      "blockUnavailable": "The original block is no longer available."
+    },
     "summary": {
       "menu": "Extract and summarize",
       "extract": "Extract",
@@ -544,7 +562,8 @@
           "codeBlock": "Toggle a code block.",
           "link": "Add or edit a link.",
           "table": "Insert a table, or enter table mode when the cursor is inside a table.",
-          "imageFile": "Insert an image inline or add a file attachment."
+          "image": "Open the image picker to insert an image from a URL or file.",
+          "file": "Attach a file to the note."
         },
         "tableMode": "After table mode starts, add a column or row in the arrow direction.",
         "orderedListTrigger": "At the start of a paragraph, create a numbered list.",

@@ -1,11 +1,10 @@
 import { generateHTML, generateText, type JSONContent } from "@tiptap/core";
 import type { RichTextOutput } from "@notex/mcp-contract";
-import { createNoteContentExtensions } from "../editor/noteEditorExtensions";
+import { mcpContentExtensions } from "./imageReferences";
 import type { TiptapDocument } from "../models/models";
 import { isSafeMarkdownHref } from "../utils/markdown";
 import { richTextToPlainText } from "../utils/richText";
 
-const contentExtensions = createNoteContentExtensions();
 const legacyInlinePattern =
   /(\[\[(color|bg):([a-z-]+)\]\][\s\S]+?\[\[\/\2\]\]|\[\[u\]\][\s\S]+?\[\[\/u\]\]|~~[^~]+~~|`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\([^)]+\))/g;
 const htmlTagPattern = /<\/?[a-z][\s\S]*>/i;
@@ -48,6 +47,7 @@ const allowedTags = new Set([
   "label",
   "li",
   "mark",
+  "notex-image",
   "notex-tip",
   "ol",
   "p",
@@ -120,7 +120,8 @@ export function blockRichTextOutput(
   documentValue: TiptapDocument | null | undefined,
   storedText: string | null | undefined,
 ): RichTextOutput {
-  const documentWithoutFiles = removeFileNodes(documentValue);
+  let imageCount = 0;
+  const documentWithoutFiles = removeFileNodes(documentValue, () => String(++imageCount));
   const fallbackText = storedText ?? "";
 
   if (!documentWithoutFiles) {
@@ -131,14 +132,14 @@ export function blockRichTextOutput(
   }
 
   try {
-    const generatedText = generateText(documentWithoutFiles as JSONContent, contentExtensions, {
+    const generatedText = generateText(documentWithoutFiles as JSONContent, mcpContentExtensions, {
       blockSeparator: "\n",
     });
     return {
       html: sanitizeRichTextHtml(
-        generateHTML(documentWithoutFiles as JSONContent, contentExtensions),
+        generateHTML(documentWithoutFiles as JSONContent, mcpContentExtensions),
       ),
-      text: fallbackText || generatedText,
+      text: imageCount ? generatedText : fallbackText || generatedText,
     };
   } catch {
     return {
@@ -148,12 +149,15 @@ export function blockRichTextOutput(
   }
 }
 
-function removeFileNodes(documentValue: TiptapDocument | null | undefined): TiptapDocument | null {
+function removeFileNodes(
+  documentValue: TiptapDocument | null | undefined,
+  nextRef: () => string,
+): TiptapDocument | null {
   if (!documentValue) {
     return null;
   }
 
-  const filtered = filterNode(documentValue as JSONContent);
+  const filtered = filterNode(documentValue as JSONContent, nextRef);
   if (!filtered) {
     return null;
   }
@@ -163,13 +167,13 @@ function removeFileNodes(documentValue: TiptapDocument | null | undefined): Tipt
   return filtered as TiptapDocument;
 }
 
-function filterNode(node: JSONContent): JSONContent | null {
+function filterNode(node: JSONContent, nextRef: () => string): JSONContent | null {
   if (node.type === "noteFile") {
-    return null;
+    return node.attrs?.kind === "image" ? { type: "mcpImage", attrs: { ref: nextRef() } } : null;
   }
 
   const content = node.content?.flatMap((child) => {
-    const filtered = filterNode(child);
+    const filtered = filterNode(child, nextRef);
     return filtered ? [filtered] : [];
   });
   return {
@@ -210,6 +214,7 @@ function sanitizeChildren(parent: ParentNode) {
 function sanitizeAttributes(element: HTMLElement, tagName: string) {
   for (const attribute of Array.from(element.attributes)) {
     const name = attribute.name.toLowerCase();
+    if (tagName === "notex-image" && name === "data-ref" && /^\d+$/.test(attribute.value)) continue;
     if (name === "href" && tagName === "a") {
       if (!isSafeMarkdownHref(attribute.value)) {
         element.removeAttribute(attribute.name);

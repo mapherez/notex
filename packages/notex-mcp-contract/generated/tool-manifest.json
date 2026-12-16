@@ -388,7 +388,7 @@
       "name": "get_note_block",
       "scope": "notex:read",
       "title": "get note block",
-      "description": "Read the exact supported rich-text content of one NoteX note block.",
+      "description": "Read one NoteX block with ordered image references and layout, without image bytes or local paths.",
       "_meta": {
         "cli": "block get"
       },
@@ -460,6 +460,33 @@
             "required": ["html", "text"],
             "additionalProperties": false
           },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "align": {
+                  "type": "string",
+                  "enum": ["left", "center", "right"]
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": ["ref", "position", "align", "width"],
+              "additionalProperties": false
+            },
+            "description": "Images in document order. Each ref belongs to this block version. Position is the zero-based top-level node index."
+          },
           "updatedAt": {
             "type": "string"
           },
@@ -478,6 +505,7 @@
           "sortOrder",
           "title",
           "content",
+          "images",
           "updatedAt",
           "noteVersion",
           "readOnly"
@@ -1311,7 +1339,7 @@
                     "value": {
                       "type": "string",
                       "maxLength": 500000,
-                      "description": "For html, supported inline elements are <strong>, <em>, <u>, <s>, <code>, <a href=\"...\">, <span style=\"color: ...\">, and <mark style=\"background-color: ...\">. Prefer NoteX palette colors as var(--nx-color-NAME), where NAME is red, rose, pink, fuchsia, purple, violet, indigo, blue, sky, cyan, teal, mint, green, lime, yellow, amber, orange, brown, slate, or neutral. For a palette highlight, use color-mix(in srgb, var(--nx-color-NAME) 28%, transparent). Block bodies additionally support paragraphs and line breaks (<p>, <br>), headings (<h1> through <h6>), bullet and ordered lists (<ul>, <ol>, <li>), quotes (<blockquote>), code blocks (<pre><code>), horizontal rules (<hr>), and text alignment via style=\"text-align: left|center|right|justify\" on paragraphs or headings. For a checklist, use <ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true|false\"><p>Item</p></li></ul>. For a NoteX tip, use <notex-tip title=\"Tip\"><p>Content</p></notex-tip>. For a table, use <table> with one <tr> per row and one <th> or <td> per column; wrap cell content in <p>. Table cells may use colspan and rowspan. Images, files, scripts, embedded content, and unsafe link protocols are not supported."
+                      "description": "For html, supported inline elements are <strong>, <em>, <u>, <s>, <code>, <a href=\"...\">, <span style=\"color: ...\">, and <mark style=\"background-color: ...\">. Prefer NoteX palette colors as var(--nx-color-NAME), where NAME is red, rose, pink, fuchsia, purple, violet, indigo, blue, sky, cyan, teal, mint, green, lime, yellow, amber, orange, brown, slate, or neutral. For a palette highlight, use color-mix(in srgb, var(--nx-color-NAME) 28%, transparent). Block bodies additionally support paragraphs and line breaks (<p>, <br>), headings (<h1> through <h6>), bullet and ordered lists (<ul>, <ol>, <li>), quotes (<blockquote>), code blocks (<pre><code>), horizontal rules (<hr>), and text alignment via style=\"text-align: left|center|right|justify\" on paragraphs or headings. For a checklist, use <ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true|false\"><p>Item</p></li></ul>. For a NoteX tip, use <notex-tip title=\"Tip\"><p>Content</p></notex-tip>. For a table, use <table> with one <tr> per row and one <th> or <td> per column; wrap cell content in <p>. Table cells may use colspan and rowspan. Use add_note_image for new images. Raw images, files, scripts, embedded content, and unsafe link protocols are not supported."
                     }
                   },
                   "required": ["format", "value"],
@@ -1507,7 +1535,7 @@
               "value": {
                 "type": "string",
                 "maxLength": 500000,
-                "description": "For html, supported inline elements are <strong>, <em>, <u>, <s>, <code>, <a href=\"...\">, <span style=\"color: ...\">, and <mark style=\"background-color: ...\">. Prefer NoteX palette colors as var(--nx-color-NAME), where NAME is red, rose, pink, fuchsia, purple, violet, indigo, blue, sky, cyan, teal, mint, green, lime, yellow, amber, orange, brown, slate, or neutral. For a palette highlight, use color-mix(in srgb, var(--nx-color-NAME) 28%, transparent). Block bodies additionally support paragraphs and line breaks (<p>, <br>), headings (<h1> through <h6>), bullet and ordered lists (<ul>, <ol>, <li>), quotes (<blockquote>), code blocks (<pre><code>), horizontal rules (<hr>), and text alignment via style=\"text-align: left|center|right|justify\" on paragraphs or headings. For a checklist, use <ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true|false\"><p>Item</p></li></ul>. For a NoteX tip, use <notex-tip title=\"Tip\"><p>Content</p></notex-tip>. For a table, use <table> with one <tr> per row and one <th> or <td> per column; wrap cell content in <p>. Table cells may use colspan and rowspan. Images, files, scripts, embedded content, and unsafe link protocols are not supported."
+                "description": "For html, supported inline elements are <strong>, <em>, <u>, <s>, <code>, <a href=\"...\">, <span style=\"color: ...\">, and <mark style=\"background-color: ...\">. Prefer NoteX palette colors as var(--nx-color-NAME), where NAME is red, rose, pink, fuchsia, purple, violet, indigo, blue, sky, cyan, teal, mint, green, lime, yellow, amber, orange, brown, slate, or neutral. For a palette highlight, use color-mix(in srgb, var(--nx-color-NAME) 28%, transparent). Block bodies additionally support paragraphs and line breaks (<p>, <br>), headings (<h1> through <h6>), bullet and ordered lists (<ul>, <ol>, <li>), quotes (<blockquote>), code blocks (<pre><code>), horizontal rules (<hr>), and text alignment via style=\"text-align: left|center|right|justify\" on paragraphs or headings. For a checklist, use <ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true|false\"><p>Item</p></li></ul>. For a NoteX tip, use <notex-tip title=\"Tip\"><p>Content</p></notex-tip>. For a table, use <table> with one <tr> per row and one <th> or <td> per column; wrap cell content in <p>. Table cells may use colspan and rowspan. Use add_note_image for new images. Raw images, files, scripts, embedded content, and unsafe link protocols are not supported."
               }
             },
             "required": ["format", "value"],
@@ -1544,7 +1572,7 @@
       "name": "update_note_block",
       "scope": "notex:edit",
       "title": "update note block",
-      "description": "Replace selected block fields using optimistic versioning. Content is the complete new body.",
+      "description": "Replace selected block fields using optimistic versioning. Content is the complete new body. Preserve each existing notex-image reference exactly once in HTML.",
       "_meta": {
         "cli": "block update"
       },
@@ -1604,11 +1632,11 @@
               "value": {
                 "type": "string",
                 "maxLength": 500000,
-                "description": "For html, supported inline elements are <strong>, <em>, <u>, <s>, <code>, <a href=\"...\">, <span style=\"color: ...\">, and <mark style=\"background-color: ...\">. Prefer NoteX palette colors as var(--nx-color-NAME), where NAME is red, rose, pink, fuchsia, purple, violet, indigo, blue, sky, cyan, teal, mint, green, lime, yellow, amber, orange, brown, slate, or neutral. For a palette highlight, use color-mix(in srgb, var(--nx-color-NAME) 28%, transparent). Block bodies additionally support paragraphs and line breaks (<p>, <br>), headings (<h1> through <h6>), bullet and ordered lists (<ul>, <ol>, <li>), quotes (<blockquote>), code blocks (<pre><code>), horizontal rules (<hr>), and text alignment via style=\"text-align: left|center|right|justify\" on paragraphs or headings. For a checklist, use <ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true|false\"><p>Item</p></li></ul>. For a NoteX tip, use <notex-tip title=\"Tip\"><p>Content</p></notex-tip>. For a table, use <table> with one <tr> per row and one <th> or <td> per column; wrap cell content in <p>. Table cells may use colspan and rowspan. Images, files, scripts, embedded content, and unsafe link protocols are not supported."
+                "description": "For html, supported inline elements are <strong>, <em>, <u>, <s>, <code>, <a href=\"...\">, <span style=\"color: ...\">, and <mark style=\"background-color: ...\">. Prefer NoteX palette colors as var(--nx-color-NAME), where NAME is red, rose, pink, fuchsia, purple, violet, indigo, blue, sky, cyan, teal, mint, green, lime, yellow, amber, orange, brown, slate, or neutral. For a palette highlight, use color-mix(in srgb, var(--nx-color-NAME) 28%, transparent). Block bodies additionally support paragraphs and line breaks (<p>, <br>), headings (<h1> through <h6>), bullet and ordered lists (<ul>, <ol>, <li>), quotes (<blockquote>), code blocks (<pre><code>), horizontal rules (<hr>), and text alignment via style=\"text-align: left|center|right|justify\" on paragraphs or headings. For a checklist, use <ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true|false\"><p>Item</p></li></ul>. For a NoteX tip, use <notex-tip title=\"Tip\"><p>Content</p></notex-tip>. For a table, use <table> with one <tr> per row and one <th> or <td> per column; wrap cell content in <p>. Table cells may use colspan and rowspan. Use add_note_image for new images. Raw images, files, scripts, embedded content, and unsafe link protocols are not supported."
               }
             },
             "required": ["format", "value"],
-            "description": "Complete new body of this block. Omit this field to preserve the current block body."
+            "description": "Complete new body. For blocks with images use HTML and keep each <notex-image data-ref=\"…\"></notex-image> from get_note_block exactly once. Omit to keep the body."
           }
         },
         "required": ["noteId", "blockId", "expectedVersion"]
@@ -1634,6 +1662,112 @@
           }
         },
         "required": ["noteId", "version", "blockId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_note_image",
+      "scope": "notex:edit",
+      "title": "add note image",
+      "description": "Insert an image into a note block from exactly one public URL (up to 10 MiB) or Base64 (up to 1 MiB). Supports PNG, JPEG, GIF, WebP, BMP and AVIF. NoteX stores a copy. URL imports contact the remote host.",
+      "_meta": {
+        "cli": "image add"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "noteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "ID of the note."
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Current note version returned by get_note or get_note_block. The write fails if it is stale."
+          },
+          "blockId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Existing block to receive the image."
+          },
+          "url": {
+            "description": "Direct public HTTP(S) image URL. Omit when using base64.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "pattern": "^[hH][tT][tT][pP][sS]?://"
+          },
+          "base64": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1398104,
+            "description": "Standard Base64 image bytes, up to 1 MiB decoded. No data URL prefix. Omit when using url."
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["start", "end"]
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Insert before this zero-based top-level node index, or use start or end. Defaults to end."
+          },
+          "align": {
+            "type": "string",
+            "enum": ["left", "center", "right"]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 160,
+            "maximum": 4096,
+            "description": "Display width in pixels."
+          }
+        },
+        "required": ["noteId", "expectedVersion", "blockId"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "noteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "blockId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["noteId", "version", "blockId", "position"],
         "additionalProperties": false
       }
     },

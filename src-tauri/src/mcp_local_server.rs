@@ -602,9 +602,34 @@ mod tests {
     }
 
     #[test]
-    fn manifest_exposes_seven_reads_and_twenty_seven_writes() {
+    fn image_tool_accepts_both_sources_and_rejects_local_paths() {
+        let manifest: Value = serde_json::from_str(TOOL_MANIFEST_JSON).unwrap();
+        let tool = manifest["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|tool| tool["name"] == "add_note_image")
+            .unwrap();
+        let schema = &tool["inputSchema"];
+        let mut input = json!({
+            "noteId": "note", "blockId": "block", "expectedVersion": 1,
+            "url": "https://example.org/diagram.png", "position": 0
+        });
+        assert!(nox_mcp::validate_tool_value(schema, &input));
+        input["url"] = json!("file:///tmp/diagram.png");
+        assert!(!nox_mcp::validate_tool_value(schema, &input));
+        input.as_object_mut().unwrap().remove("url");
+        input["base64"] = json!("AAAA");
+        input["position"] = json!("end");
+        assert!(nox_mcp::validate_tool_value(schema, &input));
+        input["path"] = json!("/tmp/diagram.png");
+        assert!(!nox_mcp::validate_tool_value(schema, &input));
+    }
+
+    #[test]
+    fn manifest_exposes_seven_reads_and_twenty_eight_writes() {
         let tools = load_tools().unwrap();
-        assert_eq!(tools.len(), 34);
+        assert_eq!(tools.len(), 35);
         let value = serde_json::to_value(tools).unwrap();
         let reads = value
             .as_array()

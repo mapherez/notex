@@ -15,7 +15,11 @@ import { normalizeSearchValue, searchNotes } from "../utils/noteSearch";
 import { useAppStore } from "../../store/useAppStore";
 import { useKnowledgeStore } from "../../store/useKnowledgeStore";
 import { useNotesStore } from "../../store/useNotesStore";
-import { tryBeginMcpMutation } from "./noteMutationCoordinator";
+import { hasLocalEdits, tryBeginMcpMutation } from "./noteMutationCoordinator";
+import { imageFromBase64, imageFromUrl, NoteImageError } from "../services/noteImages";
+import { imageSummaries } from "./imageReferences";
+import { textToTiptapDocument } from "../utils/richText";
+import { editorSettings } from "../../config/appSettings";
 import {
   parseMcpBlockRichText,
   parseMcpInlineRichText,
@@ -162,6 +166,14 @@ export async function dispatchMcpCommand(
           await addNoteBlockCommand(request, input),
         );
       }
+      case "add_note_image": {
+        const input = parseInput("add_note_image", request.input);
+        return success(
+          request.requestId,
+          "add_note_image",
+          await addNoteImageCommand(request, input),
+        );
+      }
       case "update_note_block": {
         const input = parseInput("update_note_block", request.input);
         return success(
@@ -302,6 +314,12 @@ export async function dispatchMcpCommand(
         return failure(request.requestId, "INTERNAL");
     }
   } catch (error) {
+    if (error instanceof NoteImageError) {
+      if (error.code === "unsupportedContent")
+        return failure(request.requestId, "UNSUPPORTED_CONTENT");
+      if (error.code === "fetchFailed") return failure(request.requestId, "INVALID_INPUT", true);
+      return failure(request.requestId, "INVALID_INPUT");
+    }
     if (error instanceof InvalidInputError) {
       return failure(request.requestId, "INVALID_INPUT");
     }
@@ -554,6 +572,59 @@ async function addNoteBlockCommand(
   });
 }
 
+async function addNoteImageCommand(
+  request: McpBridgeRequest,
+  input: CommandInput<"add_note_image">,
+): Promise<CommandOutput<"add_note_image">> {
+  const {
+    noteId,
+    blockId,
+    expectedVersion,
+    align = "center",
+    width = editorSettings.imageSizing.defaultWidth,
+  } = input;
+  return mutateExistingNote(request, noteId, expectedVersion, "active", async (note) => {
+    const block = note.blocks?.find((item) => item.id === blockId);
+    if (!block) throw new CommandFailure("NOT_FOUND");
+    const content = [
+      ...(block.contentJson?.content ?? textToTiptapDocument(block.contentText).content ?? []),
+    ];
+    const position =
+      typeof input.position === "number"
+        ? input.position
+        : input.position === "start"
+          ? 0
+          : content.length;
+    if (position > content.length) throw new InvalidInputError();
+
+    // Downloads and disk writes can outlive a client, a note version or the
+    // original editor state. Recheck before writing bytes and before commit.
+    async function verifyTarget() {
+      await ensureRequestActive(request);
+      assertNoteForMutation(noteId, expectedVersion, "active");
+      if (hasLocalEdits(noteId))
+        throw new CommandFailure("LOCAL_EDITS_PENDING", true, expectedVersion);
+    }
+    const image =
+      input.url !== undefined
+        ? await imageFromUrl(input.url)
+        : await imageFromBase64(input.base64!);
+    await verifyTarget();
+    const inserted = await useNotesStore
+      .getState()
+      .importFileForBlock(image, noteId, blockId, async (file) => {
+        await verifyTarget();
+        content.splice(position, 0, {
+          type: "noteFile",
+          attrs: { ...file, align, width, wrap: "none" },
+        });
+        return { type: "doc", content };
+      });
+    if (!inserted) throw new CommandFailure("NOT_FOUND");
+    return { ...currentMutationResult(noteId), blockId, position };
+  });
+}
+
 async function updateNoteBlockCommand(
   request: McpBridgeRequest,
   input: CommandInput<"update_note_block">,
@@ -566,18 +637,16 @@ async function updateNoteBlockCommand(
   if (input.title !== undefined) {
     update.title = parseMcpInlineRichText(input.title);
   }
-  if (input.content !== undefined) {
-    Object.assign(update, parseMcpBlockRichText(input.content));
-  }
-
   return mutateExistingNote(
     request,
     input.noteId,
     input.expectedVersion,
     "active",
     async (note) => {
-      if (!(note.blocks ?? []).some((block) => block.id === input.blockId)) {
-        throw new CommandFailure("NOT_FOUND");
+      const block = note.blocks?.find((item) => item.id === input.blockId);
+      if (!block) throw new CommandFailure("NOT_FOUND");
+      if (input.content !== undefined) {
+        Object.assign(update, parseMcpBlockRichText(input.content, block.contentJson));
       }
       await useNotesStore.getState().updateBlock(input.noteId, input.blockId, update);
       return {
@@ -1116,6 +1185,7 @@ function noteBlockDetail(note: Note, block: NoteBlock): CommandOutput<"get_note_
     sortOrder: block.sortOrder,
     title: inlineRichTextOutput(block.title),
     content: blockRichTextOutput(block.contentJson, block.contentText),
+    images: imageSummaries(block.contentJson),
     updatedAt: block.updatedAt,
     noteVersion: note.version,
     readOnly: note.isTrashed,

@@ -110,8 +110,8 @@ export const mcpBlockRichTextGuide =
   'on paragraphs or headings. For a checklist, use <ul data-type="taskList"><li data-type="taskItem" ' +
   'data-checked="true|false"><p>Item</p></li></ul>. For a NoteX tip, use <notex-tip title="Tip"><p>Content</p>' +
   "</notex-tip>. For a table, use <table> with one <tr> per row and one <th> or <td> per column; wrap cell " +
-  "content in <p>. Table cells may use colspan and rowspan. Images, files, scripts, embedded content, and unsafe " +
-  "link protocols are not supported.";
+  "content in <p>. Table cells may use colspan and rowspan. Use add_note_image for new images. " +
+  "Raw images, files, scripts, embedded content, and unsafe link protocols are not supported.";
 
 function createRichTextInputSchema(valueDescription: string) {
   return z.object({
@@ -240,6 +240,18 @@ export const noteBlockDetailSchema = z.object({
   sortOrder: z.number().int().nonnegative(),
   title: richTextOutputSchema,
   content: richTextOutputSchema,
+  images: z
+    .array(
+      z.object({
+        ref: z.string(),
+        position: z.number().int().nonnegative(),
+        align: z.enum(["left", "center", "right"]),
+        width: z.number().positive(),
+      }),
+    )
+    .describe(
+      "Images in document order. Each ref belongs to this block version. Position is the zero-based top-level node index.",
+    ),
   updatedAt: z.string(),
   noteVersion: z.number().int().positive(),
   readOnly: z.boolean(),
@@ -293,7 +305,7 @@ const updateNoteBlockInputSchema = z
       .optional(),
     content: blockRichTextInputSchema
       .describe(
-        "Complete new body of this block. Omit this field to preserve the current block body.",
+        'Complete new body. For blocks with images use HTML and keep each <notex-image data-ref="…"></notex-image> from get_note_block exactly once. Omit to keep the body.',
       )
       .optional(),
   })
@@ -337,6 +349,34 @@ const httpUrlSchema = z
   .url()
   .refine((value) => /^https?:\/\//i.test(value), {
     message: "Only HTTP and HTTPS URLs are supported.",
+  });
+export const MAX_IMAGE_BASE64_BYTES = 1024 * 1024;
+const addNoteImageSchema = noteVersionInputSchema
+  .extend({
+    blockId: entityIdSchema.describe("Existing block to receive the image."),
+    url: httpUrlSchema
+      .optional()
+      .describe("Direct public HTTP(S) image URL. Omit when using base64."),
+    base64: z
+      .string()
+      .min(1)
+      .max(4 * Math.ceil(MAX_IMAGE_BASE64_BYTES / 3))
+      .describe(
+        "Standard Base64 image bytes, up to 1 MiB decoded. No data URL prefix. Omit when using url.",
+      )
+      .optional(),
+    position: z
+      .union([z.enum(["start", "end"]), z.number().int().nonnegative()])
+      .describe(
+        "Insert before this zero-based top-level node index, or use start or end. Defaults to end.",
+      )
+      .optional(),
+    align: z.enum(["left", "center", "right"]).optional(),
+    width: z.number().int().min(160).max(4096).describe("Display width in pixels.").optional(),
+  })
+  .strict()
+  .refine(({ url, base64 }) => (url === undefined) !== (base64 === undefined), {
+    message: "Provide exactly one of url or base64.",
   });
 const linkedNoteInputSchema = noteVersionInputSchema.extend({
   linkedNoteId: entityIdSchema.describe(
@@ -436,6 +476,7 @@ export const commandInputSchemas = {
       .optional(),
   }),
   update_note_block: updateNoteBlockInputSchema,
+  add_note_image: addNoteImageSchema,
   set_note_tags: z.object({
     noteId: entityIdSchema.describe("ID of the note whose tags will be replaced."),
     expectedVersion: expectedVersionSchema,
@@ -524,6 +565,10 @@ export const commandOutputSchemas = {
   update_note_header: mutationResultSchema,
   add_note_block: mutationResultSchema.extend({ blockId: entityIdSchema }),
   update_note_block: mutationResultSchema.extend({ blockId: entityIdSchema }),
+  add_note_image: mutationResultSchema.extend({
+    blockId: entityIdSchema,
+    position: z.number().int().nonnegative(),
+  }),
   set_note_tags: mutationResultSchema,
   set_note_favorite: mutationResultSchema,
   set_note_pinned: mutationResultSchema,
@@ -583,6 +628,7 @@ export const commandScope: Record<CommandName, McpScope> = {
   update_note_header: "notex:edit",
   add_note_block: "notex:edit",
   update_note_block: "notex:edit",
+  add_note_image: "notex:edit",
   set_note_tags: "notex:edit",
   set_note_favorite: "notex:edit",
   set_note_pinned: "notex:edit",
@@ -634,6 +680,7 @@ const toolCliAliases: Record<CommandName, string> = {
   update_note_header: "note update",
   add_note_block: "block add",
   update_note_block: "block update",
+  add_note_image: "image add",
   delete_note_block: "block delete",
   reorder_note_blocks: "block reorder",
   set_note_tags: "note tags",
@@ -658,7 +705,8 @@ const toolDescriptions: Record<CommandName, string> = {
   search_notes:
     "Search NoteX notes by independent terms across note headers, blocks, tags, and collections, ranked by relevance.",
   get_note: "Read one NoteX note header and its ordered block summaries.",
-  get_note_block: "Read the exact supported rich-text content of one NoteX note block.",
+  get_note_block:
+    "Read one NoteX block with ordered image references and layout, without image bytes or local paths.",
   get_trash_status: "Read the current trash count and state token required by clear_trash.",
   list_tags: "List existing NoteX tags. Use returned IDs in write tools.",
   list_collections: "List existing NoteX collections. Use returned IDs in write tools.",
@@ -672,7 +720,9 @@ const toolDescriptions: Record<CommandName, string> = {
   update_note_header: "Update selected inline-rich-text header fields using optimistic versioning.",
   add_note_block: "Append a rich-text block to a NoteX note using optimistic versioning.",
   update_note_block:
-    "Replace selected block fields using optimistic versioning. Content is the complete new body.",
+    "Replace selected block fields using optimistic versioning. Content is the complete new body. Preserve each existing notex-image reference exactly once in HTML.",
+  add_note_image:
+    "Insert an image into a note block from exactly one public URL (up to 10 MiB) or Base64 (up to 1 MiB). Supports PNG, JPEG, GIF, WebP, BMP and AVIF. NoteX stores a copy. URL imports contact the remote host.",
   set_note_tags: "Replace a NoteX note tag set with existing tag IDs using optimistic versioning.",
   set_note_favorite: "Set the exact favorite state of a NoteX note using optimistic versioning.",
   set_note_pinned: "Set the exact pinned state of a NoteX note using optimistic versioning.",
@@ -725,7 +775,7 @@ export const toolMetadata = Object.fromEntries(
         readOnlyHint: commandScope[command] === "notex:read",
         destructiveHint: destructiveCommands.has(command),
         idempotentHint: isIdempotentTool(command),
-        openWorldHint: false,
+        openWorldHint: command === "add_note_image",
       },
     } satisfies ToolMetadata,
   ]),

@@ -26,7 +26,11 @@ Keep very long prose in ordinary blocks so it remains comfortable to read.
 
 ## Images and attachments
 
-Add images or files using the editor controls. Inline images can also be added by dragging and dropping them into the editor.
+Place the cursor in a block and select **Add image** in the toolbar. Paste a direct image URL, drop an image into the dialog or select **Choose file**. If you type a URL, select **Preview**. Check the preview and select **Insert**. You can also paste an image directly into the editor.
+
+NoteX downloads a copy from a public HTTP(S) URL when you preview it. Confirming the preview saves the copy in the library. URL imports accept PNG, JPEG, GIF, WebP, BMP and AVIF up to 10 MiB. If a site blocks browser downloads, paste the image into the editor or choose a local file instead.
+
+Use **Attach file** to add a document to the note's files panel.
 
 Resize an inline image while keeping its proportions, or open it for a larger preview. In the preview, pinch to zoom on a touch screen and drag a zoomed image to inspect it.
 

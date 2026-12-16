@@ -81,6 +81,7 @@ import { editorSettings } from "../../config/appSettings";
 import { useNoteImageResize } from "./useNoteImageResize";
 import { NoteImagePreview } from "./NoteImagePreview";
 import { ExtractContentModal } from "./ExtractContentModal";
+import { ImagePickerModal } from "./ImagePickerModal";
 import {
   createNoteContentExtensions,
   createNoteInlineExtensions,
@@ -117,7 +118,11 @@ export type NoteTiptapToolbarTarget =
   | {
       blockId: string;
       editor: Editor;
-      insertFile: (kind: NoteFileKind) => Promise<void>;
+      insertFile: (
+        kind: NoteFileKind,
+        source?: NoteFileSource,
+        fromPicker?: boolean,
+      ) => Promise<boolean>;
       kind: "content";
       onPendingInsertChange?: (pending: boolean) => void;
     }
@@ -356,8 +361,8 @@ export function NoteTiptapEditor({
   );
 
   const insertUploadedFile = useCallback(
-    async (kind: NoteFileKind, source?: NoteFileSource) => {
-      if (!editor || editor.isDestroyed) return;
+    async (kind: NoteFileKind, source?: NoteFileSource, fromPicker = false) => {
+      if (!editor || editor.isDestroyed) return false;
       let from = imageInsertionStart(editor.state.selection);
       let to = editor.state.selection.to;
       const mapTarget = ({ transaction, appendedTransactions }: EditorEvents["transaction"]) => {
@@ -375,10 +380,11 @@ export function NoteTiptapEditor({
       onPendingInsertChange?.(true);
       try {
         const file = await onRequestFileUpload(kind, source);
-        if (file?.kind !== "image") return;
+        if (file?.kind !== "image") return Boolean(file) && kind === "attachment";
         if (!editor.isDestroyed && editor.view.dom.isConnected) {
           const selection = editor.state.selection;
           const activate =
+            fromPicker ||
             !source ||
             (editor.view.hasFocus() &&
               from === imageInsertionStart(selection) &&
@@ -398,10 +404,11 @@ export function NoteTiptapEditor({
               editor.view.focus();
               editor.commands.setNodeSelection(image.position);
             }
-            return;
+            return true;
           }
         }
         await onDeleteFile(file.id);
+        return false;
       } finally {
         editor.off("transaction", mapTarget);
         requestAnimationFrame(() => onPendingInsertChange?.(false));
@@ -436,17 +443,26 @@ export function NoteTiptapEditor({
   }, [disabled, editor, insertTextRequest, onTouchEditStart, touchEditing, touchMode]);
 
   useEffect(() => {
-    if (!editor || editor.isFocused) {
-      return;
-    }
-
+    if (!editor) return;
     const nextKey = JSON.stringify(value ?? emptyTiptapDocument);
-    if (nextKey !== contentKey) {
-      editor.commands.setContent((value ?? emptyTiptapDocument) as JSONContent, {
-        emitUpdate: false,
-      });
+    if (nextKey === contentKey) return;
+
+    // An MCP edit can arrive while the editor has focus. Mount React node views
+    // outside the render cycle and leave any newer local input alone.
+    const previous = editor.state.doc;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled || editor.isDestroyed || editor.state.doc !== previous) return;
+      editor
+        .chain()
+        .setMeta("addToHistory", false)
+        .setContent((value ?? emptyTiptapDocument) as JSONContent, { emitUpdate: false })
+        .run();
       setContentKey(nextKey);
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [contentKey, editor, value]);
 
   useEffect(() => {
@@ -870,6 +886,10 @@ export function NoteTiptapToolbar({
   t: ReturnType<typeof useI18n>["t"];
 }) {
   const [tableMenuOpen, setTableMenuOpen] = useState(false);
+  const [imageTarget, setImageTarget] = useState<Extract<
+    NoteTiptapToolbarTarget,
+    { kind: "content" }
+  > | null>(null);
   const [extractTarget, setExtractTarget] = useState<Extract<
     NoteTiptapToolbarTarget,
     { kind: "content" }
@@ -1132,8 +1152,12 @@ export function NoteTiptapToolbar({
       }
       return true;
     }
-    if (actionId === "image" || actionId === "file") {
-      await contentTarget?.insertFile(actionId === "image" ? "image" : "attachment");
+    if (actionId === "image") {
+      setImageTarget(contentTarget);
+      return true;
+    }
+    if (actionId === "file") {
+      await contentTarget?.insertFile("attachment");
       return true;
     }
 
@@ -1514,6 +1538,9 @@ export function NoteTiptapToolbar({
           <ChevronRight />
         </span>
       ) : null}
+      {imageTarget && (
+        <ImagePickerModal target={imageTarget} onClose={() => setImageTarget(null)} />
+      )}
       {extractTarget && (
         <ExtractContentModal target={extractTarget} onClose={() => setExtractTarget(null)} />
       )}
