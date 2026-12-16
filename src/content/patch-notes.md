@@ -1,3 +1,24 @@
+# 2.6.3
+
+## What's New in NoteX
+
+This release makes it easier to add images, web content, and YouTube transcripts to your notes.
+
+### Highlights
+
+- Added an image picker with a preview. Paste a direct image URL, drag and drop an image, or choose a local file.
+- NoteX saves a copy of each imported image for offline use and includes it in Google Drive backups when enabled.
+- Added **Extract** to the toolbar to insert text from web pages and text files or import YouTube captions in your preferred language when available.
+- Added the `add_note_image` MCP tool so AI clients can insert images from a URL or Base64 data and set their position, width, and alignment.
+
+### Improvements
+
+- Fixed an issue where `get_note_block` omitted images. AI clients can now preserve images when editing a block without seeing local file paths.
+- Added separate keyboard shortcuts for inserting images and attaching files.
+- Improved Table of Contents navigation after editing headings.
+
+---
+
 # 2.6.2
 
 ## What's New in NoteX
