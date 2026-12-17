@@ -25,12 +25,17 @@
       {
         "slug": "blocks",
         "title": "Notes & blocks",
-        "description": "Structure a note, move its blocks, and navigate long documents."
+        "description": "Structure a note, reorder blocks, and jump to headings in the table of contents."
       },
       {
         "slug": "rich-content",
         "title": "Formatting & files",
-        "description": "Work with rich text, tables, images, and attachments."
+        "description": "Format text, add tables, insert images from a URL or file, and manage attachments."
+      },
+      {
+        "slug": "extract-content",
+        "title": "Extract web content",
+        "description": "Import an article, a plain text file, or a YouTube transcript from a URL."
       }
     ]
   },
@@ -40,12 +45,12 @@
       {
         "slug": "collections-tags",
         "title": "Collections & tags",
-        "description": "Give your library a structure that works across subjects and projects."
+        "description": "Set a main collection, organize notes in bulk, and pin collections and tags to Quick access."
       },
       {
         "slug": "favorites-trash",
         "title": "Favorites, pins & trash",
-        "description": "Keep important notes close and understand how deletion works."
+        "description": "Use Favorites, pinned notes, and Quick pins, and recover notes from Trash."
       },
       {
         "slug": "search",
@@ -105,7 +110,7 @@
       {
         "slug": "troubleshooting",
         "title": "Troubleshooting",
-        "description": "Resolve common import, navigation, and MCP connection issues."
+        "description": "Resolve common download, import, backup, navigation, and MCP issues."
       },
       {
         "slug": "updates",

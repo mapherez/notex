@@ -28,7 +28,8 @@ const plainText = (text) =>
   text
     .replace(/<[^>]*>/g, "")
     .replace(/!?\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/[`*_#>|]/g, "")
+    // Underscores are significant in tool names such as add_note_image.
+    .replace(/[`*#>|]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 const href = (page) => pagePath(`docs/${page.slug}.html`);

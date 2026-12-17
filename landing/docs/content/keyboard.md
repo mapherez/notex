@@ -2,7 +2,7 @@
 
 NoteX supports keyboard workflows across writing, search, selection, and block organization. Shortcuts apply to the relevant page or focused control.
 
-This reference follows **Profile → Shortcut Help**. The shortcuts below use **Ctrl / ⌘** for the primary modifier, as shown in the app. A shortcut's context matters: for example, saving Quick capture is different from the note editor's automatic local saving.
+Open **Profile → Preferences → Keyboard shortcuts** to see the shortcuts in the app. Use **Ctrl** on Windows or **⌘** on macOS. The note editor saves automatically, while Quick capture has a separate save command.
 
 ## Everyday shortcuts
 
@@ -31,6 +31,7 @@ This reference follows **Profile → Shortcut Help**. The shortcuts below use **
 | Context                                        | Shortcut                                       | Action                                                                                  |
 | ---------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Inside a note, outside a text field            | Letter key                                     | Start writing in the empty title, then the empty subtitle, or otherwise the first block |
+| A pinned note's reorder handle                 | Up / Down                                      | Move the pinned note in the unfiltered Notes list with the default sort order           |
 | A focused tag                                  | Enter / Space                                  | Open that tag's note list                                                               |
 | A focused reorderable tag                      | Ctrl / ⌘ + Left / Right, or Alt + Left / Right | Move the tag one position left or right                                                 |
 | Tags or Collections page, outside a text field | Letter key                                     | Focus the new-tag or new-collection field and start its name                            |

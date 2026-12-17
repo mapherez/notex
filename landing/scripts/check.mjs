@@ -98,6 +98,12 @@ if (index.length !== files.filter((file) => path.dirname(file) === path.join(roo
 for (const article of index) {
   if (!article.href.startsWith("/docs/") || article.href.includes(".html"))
     throw new Error(`Non-canonical search result: ${article.href}`);
+  const source = html.get(path.join(root, staticFile(article.href)));
+  if (!source) throw new Error(`Missing search result page: ${article.href}`);
+  for (const [, name] of source.matchAll(/<code>([a-z][a-z0-9]*(?:_[a-z0-9]+)+)<\/code>/g)) {
+    if (!article.text.includes(name))
+      throw new Error(`Search index dropped the identifier ${name} from ${article.href}`);
+  }
 }
 const manifest = JSON.parse(await readFile(path.join(root, "asset-manifest.json"), "utf8"));
 for (const [original, fingerprint] of Object.entries(manifest)) {

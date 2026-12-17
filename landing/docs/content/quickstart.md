@@ -4,7 +4,7 @@ Start with one piece of information you want to keep. This guide takes you from 
 
 ## Choose desktop or browser
 
-For desktop:
+The desktop installers support **Windows x64** and **macOS on Apple silicon**.
 
 1. Select [Download](https://notex.mapherez.com/download).
 2. Install the downloaded app.
@@ -12,14 +12,14 @@ For desktop:
 
 On a desktop, tablet, or phone, you can instead open the [web app](https://notex.mapherez.com/app/) and sign in with Google. Phones use portrait orientation. Read the [tablet and phone guide](mobile-tablet.md) for touch controls.
 
-The desktop app works offline after installation. In browser mode, downloaded notes can be edited offline after the app and required notes have been cached; the first visit needs internet access. Downloading desktop updates and connecting an online AI service also require a connection.
+You can write offline after installing the desktop app. The web app needs an internet connection on the first visit. Once the app and the notes you need have downloaded, you can edit those notes offline. Importing content from a URL, checking for updates, and backing up to Drive require a connection.
 
 ## Create and write
 
 1. Select **New note**, or press **Ctrl / ⌘ + N**.
 2. Give the note a title. Add a subtitle if a short description would help you recognize it in a list.
 3. Add a content block and write in it. A block can have its own title.
-4. Use the editor toolbar to add formatting, lists, tables, or files as needed.
+4. Use the toolbar to format text, add lists and tables, [insert images or attach files](rich-content.md#images-and-attachments), or [extract text from a link](extract-content.md).
 
 Changes save locally as you edit. You do not need to export a note to save it.
 
@@ -41,6 +41,6 @@ The recent-notes list follows actual note updates. Simply opening a note does no
 
 Signing in with Google starts automatic backups to your own Drive, on desktop and in the browser. Let pending backups finish before closing NoteX or switching devices.
 
-For a separate portable copy on desktop, export your workspace from the data-management section of **Profile**. Save the resulting `.notex` package somewhere independent of your working library.
+For a separate portable copy on desktop, open **Profile → Backups & transfers → Export NoteX package**. Save the resulting `.notex` package somewhere independent of your working library.
 
 See [backups and imports](import-export.md) before restoring a full workspace: that operation replaces the current library.

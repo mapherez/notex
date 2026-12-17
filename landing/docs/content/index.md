@@ -10,12 +10,16 @@ You do not need to design an entire filing system before writing. Create a note,
 
 The [first-note guide](quickstart.md) walks through installation, writing, and finding what you saved.
 
+## Bring in material from the web
+
+[Extract an article or a YouTube transcript](extract-content.md) to work with the text in a block. For a diagram or photo, [insert an image](rich-content.md#images-and-attachments) from a direct URL, your clipboard, or a file. NoteX keeps a copy in your library.
+
 ## Give information some structure
 
 - **Blocks** divide a note into sections that you can title and reorder.
 - **Collections** group notes under a main subject or project.
 - **Tags** connect notes across collections.
-- **Favorites and pins** keep frequently used notes close.
+- **Favorites and pins** keep frequently used notes close. Pin a collection or tag to [Quick access](collections-tags.md#pin-a-collection-or-tag) to open it from the sidebar.
 - **Search** looks beyond the title, including block content and organization.
 
 Read about [notes and blocks](blocks.md) or [collections and tags](collections-tags.md).
@@ -28,7 +32,7 @@ Local autosave and backups serve different purposes. A backup kept elsewhere hel
 
 ## Connect an AI client when you need it
 
-The optional local MCP server lets a compatible AI client search, read, create, edit, and organize notes. You decide when to start it, and NoteX must remain open while it is being used.
+On desktop, the optional local MCP server lets a compatible AI client search, read, create, edit, and organize notes. It can also [insert images](mcp-workflows.md#add-an-image). You decide when to start it, and NoteX must remain open while it is being used.
 
 Start with [connecting an AI client](mcp-setup.md), then explore [tools and workflows](mcp-workflows.md).
 

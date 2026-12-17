@@ -10,6 +10,8 @@ Words are treated as independent search terms. A note can appear when it matches
 
 For example, searching for `release checklist` can find notes that mention either word; notes matching both are ranked ahead of notes matching only one.
 
+While your library downloads from Drive, search can find available titles and text that has already downloaded. If a result is missing, check the [transfer banner](google-drive-web.md#continue-in-the-browser) and try again after the note downloads.
+
 ## Open a result
 
 Use **Up** and **Down** to move through search results, then **Enter** to open the highlighted result. **Escape** closes the search results.
@@ -20,13 +22,13 @@ A descriptive subtitle or block title can make a result easier to recognize when
 
 The note list includes tag and collection selectors. Combine them when you want notes from one collection with a particular tag.
 
-Reset selectors to **All tags** and **All collections** to return to the broader list.
+Choose **Clear filters** to return to the default list. You can also [pin a collection or tag](collections-tags.md#pin-a-collection-or-tag) to reopen that filtered list from the sidebar.
 
 ## Change sorting and view
 
 Use the ordering selector to choose the list's sort order. Switch between **List** and **Grid** depending on whether you prefer compact rows or cards.
 
-Pinned notes retain their separate section and manual order. The recent-notes list follows actual edit timestamps rather than opening activity.
+In **Notes**, the separate [pinned section](favorites-trash.md#pins) and its manual order appear when filters are clear and sorting is set to the default. Changing the sort order or applying a filter temporarily hides that section. **Recent** follows the latest edits, so opening a note alone does not move it to the top.
 
 ## Navigate selectors by keyboard
 

@@ -7,10 +7,16 @@ libraries for each Google account.
 
 ## User Guides
 
-- [Google Drive and browser mode](../landing/docs/content/google-drive-web.md):
-  sign in, understand backups, use notes offline, and switch accounts.
-- [Local MCP](MCP_LOCAL_USER_GUIDE.md): connect a compatible AI client directly
-  to NoteX, review the available tools, and understand the local access model.
+Browse the [published documentation](https://notex.mapherez.com/docs/) or read
+the guides in this repository.
+
+- [Your first note](../landing/docs/content/quickstart.md) and [tablet and phone use](../landing/docs/content/mobile-tablet.md)
+- [Notes and blocks](../landing/docs/content/blocks.md), [formatting, images and files](../landing/docs/content/rich-content.md), and [web content and YouTube transcripts](../landing/docs/content/extract-content.md)
+- [Collections and tags](../landing/docs/content/collections-tags.md), [favorites and pins](../landing/docs/content/favorites-trash.md), and [search](../landing/docs/content/search.md)
+- [Keyboard shortcuts](../landing/docs/content/keyboard.md)
+- [Local storage and privacy](../landing/docs/content/local-storage.md), [Drive backups and browser mode](../landing/docs/content/google-drive-web.md), and [desktop imports and exports](../landing/docs/content/import-export.md)
+- [Connect an AI client](../landing/docs/content/mcp-setup.md), [example workflows](../landing/docs/content/mcp-workflows.md), and the [local MCP tool reference](MCP_LOCAL_USER_GUIDE.md)
+- [Troubleshooting](../landing/docs/content/troubleshooting.md) and [updates and feedback](../landing/docs/content/updates.md)
 
 ## Developer Documentation
 

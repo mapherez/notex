@@ -6,7 +6,7 @@
     <title>Privacy Policy - NoteX</title>
     <meta
       name="description"
-      content="How NoteX handles local libraries, Google accounts, Drive backups, and optional local MCP access."
+      content="How NoteX handles local libraries, Google accounts, Drive backups, URL imports, and local MCP access."
     />
     <meta name="theme-color" content="#f7f8fc" />
     <meta name="color-scheme" content="light dark" />
@@ -32,7 +32,9 @@
       <header>
         <p class="eyebrow">NoteX</p>
         <h1>Privacy Policy</h1>
-        <p>How NoteX handles local data, Google Drive backups, and optional AI access.</p>
+        <p>
+          How NoteX handles local data, Google Drive backups, URL imports, and optional AI access.
+        </p>
       </header>
 
       <section class="legal-copy" aria-labelledby="privacy-en">
@@ -62,6 +64,12 @@
           The public website and webapp host receive normal HTTP requests and may record connection
           information in server logs. Google sign-in, Drive access, release checks, and downloads
           require internet access.
+        </p>
+        <p>
+          When you extract text from a link, load YouTube captions, or preview an image from a URL,
+          NoteX contacts the source website. The website receives the request even if you cancel
+          after previewing an image. An image import requested through local MCP also contacts the
+          image host when the client supplies a URL.
         </p>
         <p>
           When you start local MCP and connect an AI client, note data requested by that client is

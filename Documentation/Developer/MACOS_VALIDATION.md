@@ -8,7 +8,7 @@ below. See [desktop releases](DESKTOP_RELEASE.md) for the public ad hoc build.
 ## Isolated CI
 
 `.github/workflows/macos-validation.yml` runs on the pinned `macos-15` ARM64
-runner with Node 24 and the explicit `aarch64-apple-darwin` Rust target. It fails
+runner with Node 26 and the explicit `aarch64-apple-darwin` Rust target. It fails
 if `uname -m` is not `arm64`, if `rustc -vV` reports a different host, or if the
 target is missing. The logs include the Rust host, target configuration, Xcode
 version and complete build command. The resulting executable is also checked
@@ -43,7 +43,7 @@ Google secrets for that test. Do not pass an Apple or publishing token.
 
 ## Local build on an Apple Silicon Mac
 
-Install Node 24, Rust and Xcode command-line tools. Configure Google OAuth as
+Install Node 26, Rust and Xcode command-line tools. Configure Google OAuth as
 described in [Google setup](GOOGLE_DRIVE_SETUP.md), then run from the repo root:
 
 ```bash

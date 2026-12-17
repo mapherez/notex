@@ -1,6 +1,6 @@
 # Tools & workflows
 
-MCP exposes NoteX actions to a compatible AI client. It does not run an AI model inside NoteX: the connected client decides when and how to use those actions.
+Once you [connect an AI client](mcp-setup.md) on desktop, it can use NoteX tools to work with your notes. The client runs the AI model and decides which actions to request.
 
 ## What a client can do
 
@@ -18,7 +18,11 @@ MCP exposes NoteX actions to a compatible AI client. It does not run an AI model
 
 The client can use `add_note_image` with a direct public HTTP(S) URL (up to 10 MiB) or Base64 data (up to 1 MiB decoded). URL imports contact the image host. NoteX saves a copy that remains available offline. Supported formats include PNG, JPEG, GIF, WebP, BMP and AVIF. Use the app to attach other files.
 
-When a client reads a block with `get_note_block`, it receives the image positions, alignment, width and reference markers. Image bytes and local paths stay on your device. To edit the text with `update_note_block`, keep each existing image marker exactly once in the HTML. A missing or duplicate reference blocks the edit. Deleting a complete block also removes its associated stored files.
+## Edit a block that contains images
+
+`get_note_block` returns the position, alignment and width of each image. The client sees markers such as `[Image 1]` in the text and `<notex-image data-ref="1"></notex-image>` in the HTML. This read operation does not return the image bytes or local file paths.
+
+When changing the body with `update_note_block`, the client must keep each image marker exactly once in the HTML. An unknown, missing or duplicated reference blocks the edit. To change only the block title, omit the body. Deleting the entire block also removes the files associated with it.
 
 ## Find and summarize
 
@@ -42,7 +46,7 @@ You can also ask a client to move block sections, link related notes, or update 
 
 ## How edit protection works
 
-A client must read a note's current version before editing and send it as `expectedVersion`. An outdated version or unsaved local edits blocks the MCP edit.
+A client must read a note's current version before editing and send it as `expectedVersion`. NoteX rejects an edit if the version is outdated or a local edit is pending.
 
 If an edit is rejected, let local changes save and ask the client to read the current note again before retrying. Rich-text updates replace the complete field, so the client should preserve any content that still belongs there.
 

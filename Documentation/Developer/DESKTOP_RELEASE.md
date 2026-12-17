@@ -20,14 +20,16 @@ Official references: [Tauri macOS signing](https://v2.tauri.app/distribute/sign/
 
 ## Pipeline and secrets
 
-`.github/workflows/release.yml` is manually dispatched. Its Windows and macOS
-build jobs have `contents: read`, do not persist checkout credentials and never
-invoke the publisher. macOS is pinned to `macos-15` with Node 24 and the explicit
-`aarch64-apple-darwin` target. It logs and validates `uname -m`, `rustc -vV`, the
-Rust host and installed target. Rust caches are separated by OS/target. Both
-jobs use the existing npm build wrapper and run frontend, contract, release
-and Rust tests. Credential-store tests use fakes, without interacting with the
-runner's real Keychain.
+`.github/workflows/release.yml` runs on a `v*` tag push or a manual dispatch.
+The approval job verifies the exact source commit against the completed CI
+checks. The [release process](../../DEVELOPMENT.md) explains how version-only
+commits reuse that approval.
+
+The Windows and macOS build jobs have `contents: read`, do not persist checkout
+credentials and never invoke the publisher. Both use Node 26 and the npm build
+wrapper. macOS uses the `macos-15` runner and the explicit `aarch64-apple-darwin`
+target. The jobs verify the build targets and package the release. Frontend,
+contract, release and Rust tests run in the source CI workflows.
 
 Build secrets remain:
 

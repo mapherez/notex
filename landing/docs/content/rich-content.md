@@ -1,6 +1,6 @@
 # Formatting & files
 
-Use the editor toolbar to make a note easier to read, rather than giving every kind of information the same appearance.
+Use the toolbar inside a block to format text, add images and files, or [extract text from a web page or YouTube video](extract-content.md).
 
 ## Format text
 
@@ -12,7 +12,7 @@ Select text before applying formatting to existing content. You can also choose 
 
 Use bullet lists for related items, numbered lists for steps, and checklists for work that needs tracking.
 
-Press **Enter** to continue a list. Pressing **Enter** in an empty list item exits the list. The app's **Profile → Shortcut Help** includes editor shortcuts and list triggers.
+Press **Enter** to continue a list. Pressing **Enter** in an empty list item exits the list. Open **Profile → Preferences → Keyboard shortcuts** for [editor shortcuts and list triggers](keyboard.md#editing-text).
 
 ## Tables
 
@@ -30,13 +30,13 @@ Place the cursor in a block and select **Add image** in the toolbar. Paste a dir
 
 NoteX downloads a copy from a public HTTP(S) URL when you preview it. Confirming the preview saves the copy in the library. URL imports accept PNG, JPEG, GIF, WebP, BMP and AVIF up to 10 MiB. If a site blocks browser downloads, paste the image into the editor or choose a local file instead.
 
-Use **Attach file** to add a document to the note's files panel.
+Use **Attach file** to add a document to the note's **Files** panel. You can attach CSV, DOC, DOCX, Markdown, PDF, TXT, XLS, and XLSX files.
 
-Resize an inline image while keeping its proportions, or open it for a larger preview. In the preview, pinch to zoom on a touch screen and drag a zoomed image to inspect it.
+Drag an inline image to reposition it within its block. Select it to change its alignment or resize it while keeping its proportions. In the larger preview, pinch to zoom on a touch screen and drag a zoomed image to inspect it.
 
 NoteX stores imported files with the local library. Opening an attachment uses its stored copy, so it does not depend on the original file remaining in your Downloads folder.
 
-Deleting an image or attachment from a note also removes its stored file and database reference. Exported note and workspace packages include attached files; see [import and export](import-export.md).
+Deleting an image or attachment also removes its stored copy. You cannot restore a deleted image with Undo. Google Drive backups include the files for each backed-up note. On desktop, [note and workspace exports](import-export.md) include attached files too.
 
 ## Paste formatted content
 

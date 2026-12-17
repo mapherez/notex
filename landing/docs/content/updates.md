@@ -4,7 +4,7 @@ Use the desktop updater, read the patch notes, or send feedback about a workflow
 
 ## Update the desktop app
 
-Open **Profile** to check for updates manually, or follow the app's update prompt when one is available. Let pending Google Drive backups finish before installing an update or closing NoteX.
+Open **Profile** and select **Check for updates**. When NoteX offers an update, choose **Install now** or **Later**. Let pending Google Drive backups finish before installing an update or closing NoteX.
 
 Use [Download](https://notex.mapherez.com/download) to get the latest desktop app.
 

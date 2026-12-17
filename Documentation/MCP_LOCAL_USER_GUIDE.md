@@ -1,6 +1,6 @@
 # Local MCP
 
-Open NoteX, open Profile, and select **Start MCP**. Open **Configure MCP** to
+In the desktop app, open **Profile** and select **Start MCP**. Open **Configure MCP** to
 copy the current URL or the generic connection details. The configuration stays
 available every time you open Profile. Stop MCP with **Stop MCP**.
 
@@ -50,8 +50,8 @@ Linked-content tools: `add_linked_note`, `remove_linked_note`,
 Trash tools: `move_note_to_trash`, `restore_note`,
 `delete_note_permanently`, and `clear_trash`.
 
-Read the current note version before editing; send it as `expectedVersion`.
-An outdated version or unsaved local edits prevents an MCP edit. Wait for local
+Read the current note version before editing and send it as `expectedVersion`.
+NoteX rejects edits if the version is outdated or a local edit is pending. Wait for local
 edits to save and read the note again before proposing an updated edit.
 Notes in the trash can be read but their content cannot be edited through MCP.
 They can be restored or deleted permanently. Moving, restoring, and permanently
@@ -111,7 +111,8 @@ keep each image marker exactly once. References apply only to that block
 version. Missing, duplicated or unknown references cause `UNSUPPORTED_CONTENT`
 and leave the note unchanged. For a title-only edit, omit `content`. To
 remove individual images, use the app. Deleting the entire block also
-removes its associated files from local storage.
+removes its associated files from local storage. Documents added through
+**Attach file** belong to the note and survive deletion of a block.
 
 ### Rich text
 

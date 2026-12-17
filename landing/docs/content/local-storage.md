@@ -4,15 +4,21 @@ The NoteX desktop app stores your library locally. It does not require an accoun
 
 ## Where your library lives
 
-Notes and their organization are stored in a SQLite database in NoteX's local application-data directory. Imported images and attachments are stored with the library as files.
+On desktop, NoteX saves your notes and their organization in a SQLite database. Imported images and attachments go in the library's `files` folder. Open **Profile → Database Management** to find **Current database**, **Local app data**, and **Files folder**. Each row has a button to open the corresponding folder.
 
-Use the folder-opening controls in **Profile → Data management** to locate your current data. Prefer the app's export controls when making a portable backup rather than copying a database while it is being written.
+In the browser, IndexedDB holds the downloaded notes and files for each account. Clearing site data can remove changes that have yet to reach Drive.
 
 ## Autosave
 
 Edits are saved locally as you work. Autosave helps you continue where you left off, but it does not create an independent copy of your data elsewhere.
 
-A disk failure or loss of the computer can also affect the local library. Keep [exported backups](import-export.md) on another drive or another location you control.
+A disk failure or loss of the computer can also affect the local library. On desktop, use **Profile → Backups & transfers** to save an [exported backup](import-export.md) in a separate location.
+
+## Importing from URLs
+
+When you [extract text](extract-content.md) or [preview an image from a link](rich-content.md#images-and-attachments), NoteX contacts the source website. The request happens before you confirm an image preview. Cancelling leaves the image out of your library.
+
+An AI client can also ask the desktop app to fetch an image through [local MCP](mcp-workflows.md#add-an-image). Review the address before approving a URL import. The source receives the request, including any query parameters in the URL.
 
 ## Database compatibility
 
@@ -39,4 +45,4 @@ the library. See [Google Drive and browser mode](google-drive-web.md).
 
 Reading this documentation does not give the website access to your desktop library. Downloads, release checks, and an online AI client are separate from editing notes offline.
 
-Read the full [Privacy Policy](../privacy.html) for more information.
+Read the full [Privacy Policy](../../privacy.html) for more information.

@@ -27,11 +27,9 @@ Opening a note without changing it does not trigger a backup.
 
 The transfer banner appears when there is pending work or an error. Expand it
 to see progress and available actions, or collapse it to keep editing. Use
-**Back up now** in Profile to start a backup without waiting for the timer.
+**Profile → Backups & transfers → Back up now** to start a backup without waiting for the timer.
 
-The cloud control on an individual note lets you exclude that note from backups
-or include it again. Pausing library downloads is a separate control: it does
-not turn off automatic backups of your edits.
+The cloud button on a note switches between **Exclude from backup** and **Include in backup**. A backed-up note includes its images and attachments, including copies saved from image URLs. **Pause downloads** affects incoming transfers only. Your edits still back up automatically.
 
 Wait for backups to finish before closing NoteX or switching devices. NoteX
 does not prevent simultaneous use on multiple devices; avoid editing the same
@@ -40,7 +38,7 @@ review the local and cloud choices before selecting which version to keep.
 
 ## Continue in the browser
 
-Sign in with the same Google account. NoteX loads the library catalogue first,
+Open [NoteX Web](https://notex.mapherez.com/app/) and sign in with the same Google account. NoteX loads the library catalogue first,
 then downloads notes and attachments progressively. You can start using notes
 as they become available, prioritize notes or collections/tags, and pause or
 resume library downloads.
@@ -61,10 +59,7 @@ refresh and continue editing those downloaded notes offline. Backups resume
 when the internet connection returns and authorization is valid. A first visit
 or a note not yet downloaded needs internet access.
 
-Clearing site data or using a different browser/profile can remove the local
-browser library and pending edits. Completed Drive backups can be downloaded
-again after login; changes that have not been backed up cannot be recovered
-from Drive.
+Each browser profile has its own local library. If you switch browsers or profiles, changes that are still pending remain in the original one. Clearing its site data can erase those changes. You can download completed backups again from Drive after signing in.
 
 ## Sign out and switch accounts
 
@@ -84,5 +79,5 @@ the Drive file list. NoteX's host serves the webapp; it does not store your
 notes or Google tokens.
 
 Manual desktop [exports](import-export.md) remain available for portable copies
-that you can store or share yourself. Read the [Privacy Policy](../privacy.html)
+that you can store or share yourself. Read the [Privacy Policy](../../privacy.html)
 for account and data-handling information.

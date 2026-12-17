@@ -5,7 +5,7 @@ the main README. For an overview of the app, see the [project README](../../READ
 
 ## Requirements
 
-- Node.js 24, npm, and Git (for the NoX MCP dependency).
+- Node.js 26 to match app CI, npm, and Git for the NoX MCP dependency.
 - Rust 1.88+ and the Tauri prerequisites for your platform when working on desktop.
 
 ## Local development
@@ -106,36 +106,25 @@ build command, isolated validation identifier and required functional smoke test
 
 ## GitHub Actions triggers
 
-Automatic workflows use explicit path filters for their build inputs. Updating
-`Documentation/**`, the root README, `AGENTS.md`, or operational instructions
-does not start application CI. Each automatic workflow still runs when its own
-workflow file changes, and all seven workflows support manual execution.
+[CI](../../.github/workflows/ci.yml) runs for branch pushes, pull requests and
+manual dispatches. A normal push runs the full checks, including changes to
+documentation. A recognized version-only release request reuses the approval
+for its source commit. See the [release process](../../DEVELOPMENT.md) and
+`scripts/ci-policy.mjs` for the precise checks.
 
-| Workflow                     | Automatic triggers                  | Scope                                                                                                                                                     |
-| ---------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local MCP and Desktop CI     | PRs; pushes to `main` and `add_mcp` | App sources/assets, desktop Rust/config/icons, MCP contract, build/test configuration and scripts, npm workspace manifests and root lockfile.             |
-| Validate macOS Apple Silicon | PRs; pushes to `main` and `add_mcp` | Same desktop/app inputs, with its own workflow file.                                                                                                      |
-| MCP Backend CI               | PRs; pushes to `main`               | Backend sources/tests/config/Dockerfile, MCP contract, npm manifests/lockfile, MCP Docker context and Compose.                                            |
-| Publish NoteX Landing Image  | Pushes to `main`                    | Landing sources and published documentation, landing Docker files/check script, root manifest/lockfile and its workflow. `landing/README.md` is excluded. |
-| Publish NoteX Web Image      | None; manual                        | Independent webapp image publication.                                                                                                                     |
-| Publish MCP Backend Image    | None; manual                        | Independent backend image publication.                                                                                                                    |
-| Release Tauri App            | None; manual                        | Desktop installers and updater release.                                                                                                                   |
+| Workflow                     | Trigger and purpose                                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Local MCP and Desktop CI     | Called by CI for Windows checks and builds. Can also run manually.                                                                                                                               |
+| Validate macOS Apple Silicon | Called by CI for macOS checks and an isolated validation build. Can also run manually.                                                                                                           |
+| Publish NoteX Landing Image  | Manual on `main`, or a push to `main` touching landing sources, the root npm manifests, landing Docker files, image check script or workflow. Changes to `landing/README.md` alone are excluded. |
+| Publish NoteX Web Image      | Manual publication after source CI approval.                                                                                                                                                     |
+| Publish MCP Backend Image    | Manual workflow with a source approval check. The separate remote backend CI is disabled.                                                                                                        |
+| Release Tauri App            | A `v*` tag push or a manual run. Requires approval for the exact source before building and publishing installers.                                                                               |
 
-`landing/docs/content/*.md` is published site content, so editing those guides
-does publish a new landing image. `src/content/patch-notes.md` is bundled into
-the app, so editing it runs desktop/macOS CI. Neither is treated as repository-only
-documentation. Compose-only changes for the landing or webapp do not rebuild
-images; apply them on the host.
-
-The root `package-lock.json` is shared, so changes to it can legitimately run
-multiple workflows. Desktop and backend checks run root `npm ci`; changes to
-`backend/package.json` or `landing/package.json` must therefore also validate
-that workspace installation. Landing HTML/CSS changes do not run those checks.
-
-Keep equivalent `push.paths` and `pull_request.paths` filters in sync when adding
-new build inputs. If a path-filtered workflow is configured as a required PR
-check, review branch protection: GitHub leaves skipped workflows pending. See
-the [GitHub path filter reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
+The [website guide](../../landing/README.md) covers the separate landing build.
+A successful publish makes an image available in GHCR. The host must pull and
+start that image for changes to appear on the public site. The app bundles
+`src/content/patch-notes.md` independently of the website.
 
 ## Architecture overview
 
@@ -165,13 +154,9 @@ See the [local MCP guide](../MCP_LOCAL_USER_GUIDE.md) for setup and access detai
 
 ## Releases
 
-Set the release version across manifests:
-
-```bash
-npm run version:set
-```
-
-Update `src/content/patch-notes.md` before publishing. The signed Tauri release
+Include `src/content/patch-notes.md` in the source commit before requesting
+a release. Follow the [release process](../../DEVELOPMENT.md) for version
+preparation and CI approval. The signed Tauri release
 workflow is defined in `.github/workflows/release.yml`, with helper logic in
 `.github/scripts/tauri-release.mjs`.
 

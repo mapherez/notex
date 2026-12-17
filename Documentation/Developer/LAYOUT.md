@@ -9,8 +9,8 @@ Contains:
 - Logo
 - New note action
 - Primary navigation
-- Collections
-- Local MCP status linked to the Profile MCP section
+- Collapsible Quick access with pinned collections and tags
+- Desktop MCP status linked to the Profile MCP section
 - Local app version and patch notes
 - Privacy and terms links
 

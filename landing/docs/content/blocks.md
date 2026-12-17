@@ -24,9 +24,9 @@ The first block cannot move farther up, and the last block cannot move farther d
 
 ## Navigate a long note
 
-The navigation beside the note lists its blocks. Use a block's entry to jump to that section. The navigation stays below the top bars while you scroll.
+On wider screens, hover over the marks beside the note to reveal the table of contents. Select an entry to jump to that section. The active entry follows you as you scroll.
 
-Clear titles make this more useful than a list of generic section names. You can rename a block as its purpose changes.
+The table of contents includes block titles and **H1**, **H2**, and **H3** headings inside blocks. If a section is missing, give its block a title or format a line as a heading.
 
 ## Choose a thumbnail
 
@@ -36,6 +36,6 @@ Use the arrow keys to move around the grid and **Enter** to select. **Escape** c
 
 ## Remove content carefully
 
-Deleting a block removes that section of the note. If it contains stored images or attachments, deleting the whole block also removes its associated files from local storage.
+Deleting a block removes its text, inline images, and any files stored with that block. Documents added through **Attach file** belong to the whole note and remain in its **Files** panel.
 
 Export a note before making changes you might want to keep separately. [Single-note packages](import-export.md#export-one-note) include the note's attached files.

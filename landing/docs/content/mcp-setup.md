@@ -1,6 +1,6 @@
 # Connect an AI client
 
-Local MCP lets a compatible AI client work with your NoteX library. The client must support a custom local **Streamable HTTP** MCP server and run on the same computer.
+Local MCP lets a compatible AI client work with the active library in the **NoteX desktop app**. The client must support a custom local **Streamable HTTP** MCP server and run on the same computer. NoteX Web cannot start the server.
 
 ## Start the server
 
@@ -8,7 +8,7 @@ Local MCP lets a compatible AI client work with your NoteX library. The client m
 2. Select **Start MCP**.
 3. Open **Configure MCP** and copy the current connection details.
 
-NoteX starts with MCP stopped. It must remain open, and MCP must remain online, for tool calls to work.
+NoteX starts with MCP stopped. Leave NoteX open and MCP online while you use the tools. Select the MCP status in the sidebar to return to the settings in Profile.
 
 ## Add NoteX to your client
 

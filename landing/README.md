@@ -1,17 +1,18 @@
 # NoteX website
 
-The public website is static and separate from the Tauri app. Its build does not
-build or serve React, change SQLite, or publish unreleased web/Drive features.
-The separate landing package contains only the Markdown build dependency.
+The public website is static. Its build generates the homepage, user guides,
+and legal pages. The web app and desktop app have separate builds. The landing
+workspace uses Marked to turn Markdown into HTML.
 
 ## Build and preview
 
-Use Node 24 and run these commands from the repository root:
+Use Node.js 26 to match the landing Docker build and run these commands from the repository root.
 
 ```powershell
 npm ci
 npm run build --workspace landing
 npm run check --workspace landing
+npm test --workspace landing
 npm run preview --workspace landing
 ```
 
@@ -28,8 +29,8 @@ are converted during the build. No client router or framework is required.
 The build fingerprints CSS, scripts, fonts, images, and the search index using
 their contents. It updates resource URLs automatically, including font URLs in
 CSS and the light/dark favicons. `dist/asset-manifest.json` maps stable names to
-the generated names; do not edit generated files. Run `npm --prefix landing run
-test` to check URL conversion and cache invalidation when dependencies change.
+the generated names. The tests cover URL conversion and cache invalidation when
+dependencies change.
 
 ## Edit documentation
 
@@ -44,8 +45,8 @@ Edit the Markdown and build again. Use exactly one `#` page title and `##`
 headings for the generated “On this page” index. Tables, lists, blockquotes,
 fenced code blocks, and ordinary Markdown links are supported.
 
-Link to sibling articles using `[Title](keyboard.md)`; the build converts the
-extension to `.html`. Section links work too:
+Link to sibling articles using `[Title](keyboard.md)`. The build publishes a
+clean URL such as `/docs/keyboard`. You can also link to a section with
 `[Export one note](import-export.md#export-one-note)`.
 
 To add an article:

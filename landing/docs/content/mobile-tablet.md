@@ -18,7 +18,9 @@ For keyboard use, focus the block's reorder handle and press **Up** or **Down**.
 
 ## View images and attached files
 
-Open an inline image for a larger preview. On a touch screen, pinch to zoom and drag a zoomed image to inspect it. Images keep their proportions when resized. Attachments and images are managed from the note editor and note details; see [formatting and files](rich-content.md#images-and-attachments).
+Tap inside a block and select **Add image** in the toolbar. Paste a direct image URL or tap **Choose file**, then review the preview and tap **Insert**. To add a document to the **Files** panel, use **Attach file**.
+
+Open an inline image for a larger preview. Pinch to zoom and drag a zoomed image to inspect it. Images keep their proportions when resized. See [formatting and files](rich-content.md#images-and-attachments).
 
 ## Phone orientation and offline work
 
